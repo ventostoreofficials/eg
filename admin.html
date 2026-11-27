@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css" />
+  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css" integrity="sha384-6p9AefaqUhEVheRlj1mpAkbngHXy9mbYMrIdcIt4Jlc9lOLIablJq3bBsLOjGwZ7" crossorigin="anonymous" />
 
   <style>
     :root {
@@ -742,6 +742,11 @@ create policy "Authenticated admin upload images"
 drop policy if exists "Authenticated admin update images" on storage.objects;
 create policy "Authenticated admin update images"
   on storage.objects for update
+  to authenticated using (bucket_id = 'vento-products');
+
+drop policy if exists "Authenticated admin delete images" on storage.objects;
+create policy "Authenticated admin delete images"
+  on storage.objects for delete
   to authenticated using (bucket_id = 'vento-products');</pre>
           </div>
           <p class="body-6" style="color: var(--gray-700);">
@@ -931,7 +936,7 @@ create policy "Authenticated admin update images"
   </div>
 
   <script src="./vento-config.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js" integrity="sha384-7i/4BYWz4Mn+lJfg2HWfEPfZQ7tmFKF3CTSKlXBpxWjNlLjcg+T6smpHG4gLmU1u" crossorigin="anonymous"></script>
   <script>
     const CFG = window.VENTO_CONFIG || {};
     const LOCAL_PRODUCTS_KEY = "vento_products_v1";
@@ -957,32 +962,32 @@ create policy "Authenticated admin update images"
     const DEFAULT_PRODUCTS = [
       {
         id: "v1", cat: "hoodies", catLabel: "ملابس · هوديز", name: "هودي أوفر سايز خامة ثقيلة",
-        details: "{{أضف تفاصيل الخامة والمقاس، مثلاً: قطن ميلتون مبطن 100% ومقاسات مريحة}}",
-        price: "{{السعر}}", badge: "جديد", badgeOrange: false,
+        details: "قطن ميلتون مبطن 100% عالي التدفئة بمقاسات مريحة وتطريز فاخر",
+        price: "650", badge: "جديد", badgeOrange: false,
         sizes: ["M", "L", "XL", "XXL"],
         colors: [{ name: "أسود", hex: "#181818" }, { name: "برتقالي", hex: "#F97316" }, { name: "أبيض", hex: "#FFFFFF" }],
         imageUrl: "", waNote: ""
       },
       {
         id: "v2", cat: "sneakers", catLabel: "أحذية · سنيكرز", name: "سنيكرز رياضي مريح يومي",
-        details: "{{أضف تفاصيل الحذاء، مثلاً: نعل طبي مرن وخامة تهوية عالية للمشي اليومي}}",
-        price: "{{السعر}}", badge: "الأكثر طلباً", badgeOrange: true,
+        details: "نعل طبي مرن مضاد للانزلاق وخامة تهوية عالية للمشي طوال اليوم",
+        price: "790", badge: "الأكثر طلباً", badgeOrange: true,
         sizes: ["41", "42", "43", "44", "45"],
         colors: [{ name: "أسود مع برتقالي", hex: "#181818" }, { name: "أبيض", hex: "#FFFFFF" }],
         imageUrl: "", waNote: ""
       },
       {
         id: "v3", cat: "tees", catLabel: "ملابس · تيشيرتات", name: "تيشيرت قطن ناعم كاجوال",
-        details: "{{أضف تفاصيل التيشيرت، مثلاً: قطن مصري ناعم ثابت اللون بعد الغسيل}}",
-        price: "{{السعر}}", badge: "جديد", badgeOrange: false,
+        details: "قطن مصري 100% فائق النعومة وثابت الألوان بعد الغسيل المتكرر",
+        price: "380", badge: "جديد", badgeOrange: false,
         sizes: ["S", "M", "L", "XL"],
         colors: [{ name: "أبيض", hex: "#FFFFFF" }, { name: "أسود", hex: "#181818" }, { name: "رمادي", hex: "#6B7280" }],
         imageUrl: "", waNote: ""
       },
       {
         id: "v4", cat: "pants", catLabel: "ملابس · بنطلونات", name: "بنطلون كارجو وجوجرز عصري",
-        details: "{{أضف تفاصيل البنطلون، مثلاً: قماش جبردين مطاطي مريح بجيوب عملية}}",
-        price: "{{السعر}}", badge: "متاح الآن", badgeOrange: false,
+        details: "قماش جبردين مطاطي مريح بجيوب كارجو متعددة وقصة ستريت عصرية",
+        price: "550", badge: "متاح الآن", badgeOrange: false,
         sizes: ["30", "32", "34", "36"],
         colors: [{ name: "أسود", hex: "#181818" }, { name: "بيج", hex: "#D6D3D1" }],
         imageUrl: "", waNote: ""

@@ -16,7 +16,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet" />
 
   <!-- Phosphor Icons (B6) -->
-  <script src="https://unpkg.com/@phosphor-icons/web@2.1.1/src/index.js" defer></script>
+  <script src="https://unpkg.com/@phosphor-icons/web@2.1.1/src/index.js" integrity="sha384-cPFV+/abYd3INVFHPmSKpBmcnH+Q+bTZW7dv/EiuShUNPkHyFmRF8PsL7Ibfvunk" crossorigin="anonymous" defer></script>
 
   <style>
     /* =========================================================
@@ -1524,28 +1524,332 @@
       display: flex;
       flex-direction: column;
       gap: var(--s-100);
+      max-height: 44vh;
+      overflow-y: auto;
+      padding-left: 2px;
     }
     .bag-row {
       display: flex;
       align-items: center;
-      justify-content: space-between;
       gap: var(--s-100);
       padding: var(--s-100);
-      border-radius: var(--r-12);
+      border-radius: var(--r-16);
       border: 1px solid var(--gray-200);
       background-color: var(--studio-bg);
+      transition: border-color 0.2s ease;
+    }
+    .bag-row:hover {
+      border-color: var(--gray-300);
+    }
+    .bag-thumb {
+      width: 58px;
+      height: 58px;
+      border-radius: var(--r-12);
+      border: 1px solid var(--gray-200);
+      background-color: var(--white);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .bag-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .bag-info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .bag-title {
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--gray-900);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bag-meta {
+      font-size: 12px;
+      color: var(--gray-500);
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .bag-price {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--orange-600);
+    }
+    .bag-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .qty-stepper {
+      display: inline-flex;
+      align-items: center;
+      background-color: var(--white);
+      border: 1px solid var(--gray-200);
+      border-radius: var(--r-8);
+      overflow: hidden;
+    }
+    .qty-btn {
+      width: 28px;
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--gray-700);
+      transition: background-color 0.15s;
+    }
+    .qty-btn:hover {
+      background-color: var(--gray-100);
+      color: var(--orange-600);
+    }
+    .qty-num {
+      min-width: 24px;
+      text-align: center;
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--gray-900);
     }
     .bag-remove {
-      width: 40px;
-      height: 40px;
+      width: 32px;
+      height: 32px;
       border-radius: var(--r-8);
       border: 1px solid var(--gray-200);
       background-color: var(--white);
-      color: var(--gray-700);
+      color: var(--gray-500);
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      transition: all 0.2s;
+    }
+    .bag-remove:hover {
+      border-color: #FCA5A5;
+      background-color: #FEF2F2;
+      color: #DC2626;
+    }
+
+    /* Free shipping bar */
+    .shipping-bar-card {
+      background-color: #FFF7ED;
+      border: 1px solid #FFEDD5;
+      border-radius: var(--r-12);
+      padding: var(--s-100);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: var(--s-100);
+    }
+    .shipping-bar-card.qualified {
+      background-color: #ECFDF5;
+      border-color: #A7F3D0;
+    }
+    .shipping-bar-track {
+      width: 100%;
+      height: 6px;
+      background-color: #FED7AA;
+      border-radius: var(--r-full);
+      overflow: hidden;
+    }
+    .shipping-bar-card.qualified .shipping-bar-track {
+      background-color: #A7F3D0;
+    }
+    .shipping-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--orange-500), var(--orange-600));
+      border-radius: var(--r-full);
+      transition: width 0.4s ease;
+    }
+    .shipping-bar-card.qualified .shipping-bar-fill {
+      background: #10B981;
+    }
+
+    /* Checkout & Size Guide Styles */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .form-group label {
+      font-weight: 500;
+      font-size: 13px;
+      color: var(--gray-700);
+    }
+    .form-control {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: var(--r-8);
+      border: 1px solid var(--gray-300);
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--gray-900);
+      background-color: var(--white);
+      transition: border-color 0.2s;
+    }
+    .form-control:focus {
+      outline: none;
+      border-color: var(--orange-500);
+      box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.15);
+    }
+
+    /* Size chart table */
+    .size-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      text-align: center;
+      margin-top: 8px;
+    }
+    .size-table th, .size-table td {
+      border: 1px solid var(--gray-200);
+      padding: 8px 6px;
+    }
+    .size-table th {
+      background-color: var(--studio-bg);
+      font-weight: 600;
+      color: var(--gray-900);
+    }
+    .size-table tr:hover td {
+      background-color: var(--orange-50);
+    }
+
+    /* Toast Notification */
+    .toast-pill {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background-color: var(--dark-1);
+      color: var(--white);
+      padding: 10px 18px;
+      border-radius: var(--r-full);
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 10px 25px -5px rgba(0,0,0,0.3);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 250;
+      white-space: nowrap;
+    }
+    @media (min-width: 640px) {
+      .toast-pill { bottom: 24px; }
+    }
+    .toast-pill.show {
+      opacity: 1;
+      pointer-events: all;
+      transform: translateX(-50%) translateY(0);
+    }
+    .toast-btn {
+      background-color: var(--orange-500);
+      color: var(--white);
+      border: none;
+      padding: 4px 12px;
+      border-radius: var(--r-full);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Sorting and Size filter bar */
+    .catalog-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s-100);
+      flex-wrap: wrap;
+      margin-top: var(--s-100);
+      margin-bottom: var(--s-200);
+      padding: var(--s-100);
+      background-color: var(--white);
+      border: 1px solid var(--gray-200);
+      border-radius: var(--r-16);
+    }
+    .sort-control-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--gray-700);
+    }
+    .sort-select {
+      padding: 6px 12px;
+      border-radius: var(--r-8);
+      border: 1px solid var(--gray-300);
+      font-family: inherit;
+      font-size: 13px;
+      background-color: var(--white);
+      color: var(--gray-900);
+      cursor: pointer;
+    }
+    .size-filter-strip {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+      max-width: 100%;
+      padding-bottom: 2px;
+    }
+    .size-chip-btn {
+      padding: 4px 10px;
+      border-radius: var(--r-full);
+      border: 1px solid var(--gray-200);
+      background-color: var(--studio-bg);
+      color: var(--gray-700);
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .size-chip-btn.active {
+      background-color: var(--dark-1);
+      color: var(--white);
+      border-color: var(--dark-1);
+    }
+    .size-chip-btn:hover:not(.active) {
+      border-color: var(--orange-500);
+      color: var(--orange-600);
+    }
+
+    /* Trust banner band */
+    .trust-badges-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: var(--s-100);
+      margin-top: var(--s-100);
+    }
+    @media (min-width: 640px) {
+      .trust-badges-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    .trust-badge-card {
+      background: var(--white);
+      border: 1px solid var(--gray-200);
+      border-radius: var(--r-12);
+      padding: var(--s-100);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .trust-badge-card i {
+      font-size: 24px;
+      color: var(--orange-600);
+      flex-shrink: 0;
     }
   </style>
 </head>
@@ -1559,7 +1863,7 @@
   <div class="promo-strip">
     <div class="container promo-strip-inner">
       <span class="promo-dot" aria-hidden="true"></span>
-      <span class="caption-4">VENTO طنطا · ملابس وأحذية أصلية · شحن لكل مصر</span>
+      <span class="caption-4">🔥 عروض الموسم الحصرية · 🚚 شحن مجاني للطلبات فوق 1200 ج.م · 🛡️ معاينة وقياس قبل الدفع والاستلام · 📍 طنطا وشحن سريع لكل مصر</span>
     </div>
   </div>
 
@@ -1791,6 +2095,34 @@
           <span class="caption-2" style="color: var(--gray-500);" id="activeFilterLabel">عرض جميع التشكيلات</span>
         </div>
 
+        <!-- Catalog Toolbar: Sort and Size Quick Filter -->
+        <div class="catalog-toolbar">
+          <div class="sort-control-wrap">
+            <i class="ph ph-sort-ascending" style="font-size: 18px; color: var(--orange-600);" aria-hidden="true"></i>
+            <span>الترتيب:</span>
+            <select id="sortSelect" class="sort-select" onchange="applySorting(this.value)" aria-label="ترتيب المنتجات">
+              <option value="newest">الأحدث وصولاً (جديد)</option>
+              <option value="price-asc">السعر: من الأقل للأعلى</option>
+              <option value="price-desc">السعر: من الأعلى للأقل</option>
+              <option value="popular">الأكثر طلباً ومبيعاً</option>
+            </select>
+          </div>
+
+          <div class="size-filter-strip" id="sizeFilterStrip" aria-label="تصفية حسب المقاس">
+            <span class="caption-4" style="color: var(--gray-500); margin-left: 4px;">المقاس:</span>
+            <button type="button" class="size-chip-btn active" data-size="all" onclick="filterBySize('all')">الكل</button>
+            <button type="button" class="size-chip-btn" data-size="M" onclick="filterBySize('M')">M</button>
+            <button type="button" class="size-chip-btn" data-size="L" onclick="filterBySize('L')">L</button>
+            <button type="button" class="size-chip-btn" data-size="XL" onclick="filterBySize('XL')">XL</button>
+            <button type="button" class="size-chip-btn" data-size="XXL" onclick="filterBySize('XXL')">XXL</button>
+            <button type="button" class="size-chip-btn" data-size="41" onclick="filterBySize('41')">41</button>
+            <button type="button" class="size-chip-btn" data-size="42" onclick="filterBySize('42')">42</button>
+            <button type="button" class="size-chip-btn" data-size="43" onclick="filterBySize('43')">43</button>
+            <button type="button" class="size-chip-btn" data-size="44" onclick="filterBySize('44')">44</button>
+            <button type="button" class="size-chip-btn" data-size="45" onclick="filterBySize('45')">45</button>
+          </div>
+        </div>
+
         <div class="product-grid" id="productGrid"></div>
       </div>
     </section>
@@ -2006,13 +2338,13 @@
           <div class="trust-item reveal">
             <div class="trust-icon-circle"><i class="ph ph-truck" style="font-size: 24px;" aria-hidden="true"></i></div>
             <h3 class="trust-title body-4">توصيل لكل مصر</h3>
-            <p class="trust-desc caption-4">من طنطا إلى 27 محافظة خلال {{X}} أيام</p>
+            <p class="trust-desc caption-4">من طنطا إلى 27 محافظة خلال 24 - 48 ساعة</p>
           </div>
 
           <div class="trust-item reveal" style="transition-delay: 50ms;">
-            <div class="trust-icon-circle"><i class="ph ph-arrows-clockwise" style="font-size: 24px;" aria-hidden="true"></i></div>
-            <h3 class="trust-title body-4">استبدال وإرجاع</h3>
-            <p class="trust-desc caption-4">مرونة في الاستبدال خلال {{Z}} يوم</p>
+            <div class="trust-icon-circle"><i class="ph ph-shield-check" style="font-size: 24px;" aria-hidden="true"></i></div>
+            <h3 class="trust-title body-4">معاينة واستبدال</h3>
+            <p class="trust-desc caption-4">معاينة قبل الدفع واستبدال ميسر خلال 14 يوماً</p>
           </div>
 
           <div class="trust-item reveal" style="transition-delay: 100ms;">
@@ -2127,12 +2459,31 @@
       </div>
       <div id="qvDetails" class="qv-details-box body-6" style="display: none;"></div>
       <div>
-        <div class="caption-3" style="margin-bottom: var(--s-75);">اختار المقاس</div>
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--s-75);">
+          <div class="caption-3">اختار المقاس:</div>
+          <button type="button" class="btn btn-outline button-xsm" onclick="openSizeChartModal()" style="font-size: 12px; padding: 2px 10px; border-radius: var(--r-8); display: inline-flex; align-items: center; gap: 4px;">
+            <i class="ph ph-ruler" aria-hidden="true"></i> دليل المقاسات
+          </button>
+        </div>
         <div class="chip-group" id="qvSizes"></div>
       </div>
       <div>
-        <div class="caption-3" style="margin-bottom: var(--s-75);">اختار اللون</div>
+        <div class="caption-3" style="margin-bottom: var(--s-75);">اختار اللون:</div>
         <div class="chip-group" id="qvColors"></div>
+      </div>
+      <!-- Qty Stepper in QV -->
+      <div style="display: flex; align-items: center; justify-content: space-between; padding: var(--s-75) var(--s-100); background-color: var(--studio-bg); border-radius: var(--r-12);">
+        <div class="caption-3" style="font-weight: 600;">الكمية:</div>
+        <div class="qty-stepper">
+          <button type="button" class="qty-btn" onclick="changeQvQty(-1)" aria-label="تقليل الكمية"><i class="ph ph-minus" aria-hidden="true"></i></button>
+          <span class="qty-num" id="qvQtyNum">1</span>
+          <button type="button" class="qty-btn" onclick="changeQvQty(1)" aria-label="زيادة الكمية"><i class="ph ph-plus" aria-hidden="true"></i></button>
+        </div>
+      </div>
+      <!-- Trust micro strip -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: var(--s-50); font-size: 11px; color: var(--gray-700);">
+        <div style="display: flex; align-items: center; gap: 6px;"><i class="ph ph-check-circle" style="color: var(--wa-green); font-size: 14px;"></i> معاينة وقياس قبل الدفع</div>
+        <div style="display: flex; align-items: center; gap: 6px;"><i class="ph ph-truck" style="color: var(--orange-600); font-size: 14px;"></i> شحن سريع لكل مصر</div>
       </div>
       <div style="display: grid; grid-template-columns: 1fr auto; gap: var(--s-100); margin-top: var(--s-100);">
         <a id="qvWaBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary button-md">
@@ -2156,8 +2507,219 @@
           <i class="ph ph-x" style="font-size: 18px;" aria-hidden="true"></i>
         </button>
       </div>
+      <div id="bagShippingBar"></div>
       <div id="bagContent"></div>
     </div>
+  </div>
+
+  <!-- Smart Checkout Sheet -->
+  <div class="sheet-backdrop" id="checkoutSheet" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <div>
+          <h3 class="heading-5" id="checkoutTitle">إتمام الطلب وبيانات الشحن</h3>
+          <div class="caption-4" style="color: var(--gray-500);">هنجهز طلبك فوراً وهنبعتلك الفاتورة على WhatsApp</div>
+        </div>
+        <button class="sheet-close" type="button" aria-label="إغلاق" onclick="closeSheet('checkoutSheet')">
+          <i class="ph ph-x" style="font-size: 18px;" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div id="checkoutSummaryPreview" style="background-color: var(--orange-50); border: 1px solid var(--orange-100); border-radius: var(--r-12); padding: var(--s-100); display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <div class="caption-3" style="color: var(--orange-700);">إجمالي الطلب:</div>
+          <div class="heading-5" id="checkoutTotalVal" style="color: var(--orange-600);">0 ج.م</div>
+        </div>
+        <div class="caption-4" id="checkoutItemCount" style="color: var(--gray-700);">0 قطع في السلة</div>
+      </div>
+
+      <form id="checkoutForm" onsubmit="handleCheckoutSubmit(event)" style="display: flex; flex-direction: column; gap: var(--s-100);">
+        <div class="form-group">
+          <label for="custName">الاسم بالكامل <span style="color: red;">*</span></label>
+          <input type="text" id="custName" class="form-control" placeholder="اكتب اسمك الثلاثي أو الثنائي" required />
+        </div>
+
+        <div class="form-group">
+          <label for="custPhone">رقم الهاتف والواتساب <span style="color: red;">*</span></label>
+          <input type="tel" id="custPhone" class="form-control" placeholder="01xxxxxxxxx" required pattern="01[0125][0-9]{8}" title="يرجى إدخال رقم موبايل مصري صحيح مكون من 11 رقم" />
+        </div>
+
+        <div class="form-group">
+          <label for="custGov">المحافظة <span style="color: red;">*</span></label>
+          <select id="custGov" class="form-control" required>
+            <option value="">اختر المحافظة</option>
+            <option value="الغربية (طنطا والسنطة وزفتى وكفر الزيات وبسيون)">الغربية (طنطا والمراكز)</option>
+            <option value="القاهرة">القاهرة</option>
+            <option value="الجيزة">الجيزة</option>
+            <option value="الإسكندرية">الإسكندرية</option>
+            <option value="الدقهلية (المنصورة)">الدقهلية (المنصورة)</option>
+            <option value="المنوفية (شبين الكوم وقويسنا)">المنوفية</option>
+            <option value="القليوبية (بنها وشبرا)">القليوبية</option>
+            <option value="الشرقية (الزقازيق)">الشرقية</option>
+            <option value="البحيرة (دمنهور)">البحيرة</option>
+            <option value="كفر الشيخ">كفر الشيخ</option>
+            <option value="دمياط">دمياط</option>
+            <option value="بورسعيد">بورسعيد</option>
+            <option value="الإسماعيلية">الإسماعيلية</option>
+            <option value="السويس">السويس</option>
+            <option value="الفيوم">الفيوم</option>
+            <option value="بني سويف">بني سويف</option>
+            <option value="المنيا">المنيا</option>
+            <option value="أسيوط">أسيوط</option>
+            <option value="سوهاج">سوهاج</option>
+            <option value="قنا">قنا</option>
+            <option value="الأقصر">الأقصر</option>
+            <option value="أسوان">أسوان</option>
+            <option value="البحر الأحمر">البحر الأحمر</option>
+            <option value="مطروح">مطروح</option>
+            <option value="شمال سيناء / جنوب سيناء">سيناء</option>
+            <option value="الوادي الجديد">الوادي الجديد</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="custAddress">العنوان بالتفصيل <span style="color: red;">*</span></label>
+          <input type="text" id="custAddress" class="form-control" placeholder="المدينة، اسم الشارع، رقم العمارة أو علامة مميزة" required />
+        </div>
+
+        <div class="form-group">
+          <label for="custNotes">ملاحظات إضافية (اختياري)</label>
+          <input type="text" id="custNotes" class="form-control" placeholder="مثلاً: الاتصال قبل الوصول بنصف ساعة، التوصيل مساءً..." />
+        </div>
+
+        <div style="background-color: #ECFDF5; border: 1px solid #A7F3D0; border-radius: var(--r-8); padding: 10px; display: flex; align-items: flex-start; gap: 8px;">
+          <i class="ph ph-shield-check" style="color: #059669; font-size: 20px; flex-shrink: 0; margin-top: 2px;"></i>
+          <span style="font-size: 12px; color: #065F46; line-height: 1.5;">
+            <strong>ضمان المعاينة قبل الاستلام:</strong> من حقك فتح الشحنة وقياس الملابس أو الحذاء والتأكد من الخامة مع المندوب قبل دفع أي جنيه.
+          </span>
+        </div>
+
+        <button type="submit" class="btn btn-primary button-md" style="width: 100%; min-height: 48px; margin-top: 4px;">
+          <i class="ph ph-whatsapp-logo" style="font-size: 22px;" aria-hidden="true"></i>
+          تأكيد الطلب وإرسال الفاتورة عبر WhatsApp
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Size Chart Sheet -->
+  <div class="sheet-backdrop" id="sizeChartSheet" role="dialog" aria-modal="true" aria-labelledby="sizeChartTitle">
+    <div class="sheet-card" style="max-width: 600px;">
+      <div class="sheet-head">
+        <div>
+          <h3 class="heading-5" id="sizeChartTitle">دليل المقاسات المعتمد</h3>
+          <div class="caption-4" style="color: var(--gray-500);">اختر مقاسك المظبوط بكل ثقة</div>
+        </div>
+        <button class="sheet-close" type="button" aria-label="إغلاق" onclick="closeSheet('sizeChartSheet')">
+          <i class="ph ph-x" style="font-size: 18px;" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <!-- Segmented Tabs -->
+      <div style="display: flex; gap: 8px; background: var(--studio-bg); padding: 4px; border-radius: var(--r-12);">
+        <button type="button" id="tabApparel" class="btn btn-primary button-sm" style="flex: 1;" onclick="switchSizeTab('apparel')">الملابس (هوديز وتيشيرتات)</button>
+        <button type="button" id="tabFootwear" class="btn btn-outline button-sm" style="flex: 1;" onclick="switchSizeTab('footwear')">الأحذية والسنيكرز</button>
+      </div>
+
+      <!-- Apparel Table -->
+      <div id="sizeApparelContent">
+        <table class="size-table">
+          <thead>
+            <tr>
+              <th>المقاس</th>
+              <th>الوزن المقترح</th>
+              <th>الطول المقترح</th>
+              <th>عرض الصدر (سم)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>M</strong></td>
+              <td>55 - 70 كجم</td>
+              <td>165 - 173 سم</td>
+              <td>54 - 56 سم</td>
+            </tr>
+            <tr>
+              <td><strong>L</strong></td>
+              <td>70 - 82 كجم</td>
+              <td>172 - 180 سم</td>
+              <td>56 - 58 سم</td>
+            </tr>
+            <tr>
+              <td><strong>XL</strong></td>
+              <td>82 - 95 كجم</td>
+              <td>178 - 186 سم</td>
+              <td>59 - 62 سم</td>
+            </tr>
+            <tr>
+              <td><strong>XXL</strong></td>
+              <td>95 - 110 كجم</td>
+              <td>182 - 195 سم</td>
+              <td>62 - 66 سم</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="caption-4" style="color: var(--gray-500); margin-top: 8px;">
+          💡 <strong>نصيحة VENTO:</strong> الهوديز موديل أوفر سايز مريح (Oversized Fit)، لو بتفضل اللبس المظبوط العادي يمكنك اختيار مقاسك المعتاد، أو مقاس أكبر لستايل واسع كاجوال.
+        </div>
+      </div>
+
+      <!-- Footwear Table -->
+      <div id="sizeFootwearContent" style="display: none;">
+        <table class="size-table">
+          <thead>
+            <tr>
+              <th>المقاس المصري</th>
+              <th>طول القدم (سم)</th>
+              <th>المقاس الأوروبي (EU)</th>
+              <th>المقاس الأمريكي (US)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>41</strong></td>
+              <td>26.0 سم</td>
+              <td>41</td>
+              <td>8.0</td>
+            </tr>
+            <tr>
+              <td><strong>42</strong></td>
+              <td>26.5 سم</td>
+              <td>42</td>
+              <td>8.5</td>
+            </tr>
+            <tr>
+              <td><strong>43</strong></td>
+              <td>27.5 سم</td>
+              <td>43</td>
+              <td>9.5</td>
+            </tr>
+            <tr>
+              <td><strong>44</strong></td>
+              <td>28.0 سم</td>
+              <td>44</td>
+              <td>10.0</td>
+            </tr>
+            <tr>
+              <td><strong>45</strong></td>
+              <td>29.0 سم</td>
+              <td>45</td>
+              <td>11.0</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="caption-4" style="color: var(--gray-500); margin-top: 8px;">
+          👟 <strong>نصيحة الأحذية:</strong> السنيكرز قوالبها مظبوطة 100% مع فرش طبي مريح، ولو قدمك عريضة ننصح باختيار مقاس أكبر بنمرة لراحة قصوى طوال اليوم.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Cart Toast -->
+  <div id="cartToast" class="toast-pill">
+    <i class="ph ph-check-circle" style="color: #10B981; font-size: 18px;" aria-hidden="true"></i>
+    <span id="toastMsg">تمت إضافة القطعة للسلة بنجاح!</span>
+    <button type="button" class="toast-btn" onclick="openBagSheet()">عرض السلة</button>
   </div>
 
   <!-- Search Sheet -->
@@ -2208,7 +2770,7 @@
   </div>
 
   <script src="./vento-config.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js" integrity="sha384-7i/4BYWz4Mn+lJfg2HWfEPfZQ7tmFKF3CTSKlXBpxWjNlLjcg+T6smpHG4gLmU1u" crossorigin="anonymous"></script>
   <script>
     const CFG = window.VENTO_CONFIG || {
       storeName: "VENTO Store",
@@ -2287,8 +2849,8 @@
         cat: "hoodies",
         catLabel: "ملابس · هوديز",
         name: "هودي أوفر سايز خامة ثقيلة",
-        details: "{{أضف تفاصيل الخامة والمقاس، مثلاً: قطن ميلتون مبطن 100% ومقاسات مريحة}}",
-        price: "{{السعر}}",
+        details: "قطن ميلتون مبطن 100% عالي التدفئة بمقاسات مريحة وتطريز فاخر",
+        price: "650",
         badge: "جديد",
         badgeOrange: false,
         sizes: ["M", "L", "XL", "XXL"],
@@ -2305,8 +2867,8 @@
         cat: "sneakers",
         catLabel: "أحذية · سنيكرز",
         name: "سنيكرز رياضي مريح يومي",
-        details: "{{أضف تفاصيل الحذاء، مثلاً: نعل طبي مرن وخامة تهوية عالية للمشي اليومي}}",
-        price: "{{السعر}}",
+        details: "نعل طبي مرن مضاد للانزلاق وخامة تهوية عالية للمشي طوال اليوم",
+        price: "790",
         badge: "الأكثر طلباً",
         badgeOrange: true,
         sizes: ["41", "42", "43", "44", "45"],
@@ -2322,8 +2884,8 @@
         cat: "tees",
         catLabel: "ملابس · تيشيرتات",
         name: "تيشيرت قطن ناعم كاجوال",
-        details: "{{أضف تفاصيل التيشيرت، مثلاً: قطن مصري ناعم ثابت اللون بعد الغسيل}}",
-        price: "{{السعر}}",
+        details: "قطن مصري 100% فائق النعومة وثابت الألوان بعد الغسيل المتكرر",
+        price: "380",
         badge: "جديد",
         badgeOrange: false,
         sizes: ["S", "M", "L", "XL"],
@@ -2340,8 +2902,8 @@
         cat: "pants",
         catLabel: "ملابس · بنطلونات",
         name: "بنطلون كارجو وجوجرز عصري",
-        details: "{{أضف تفاصيل البنطلون، مثلاً: قماش جبردين مطاطي مريح بجيوب عملية}}",
-        price: "{{السعر}}",
+        details: "قماش جبردين مطاطي مريح بجيوب كارجو متعددة وقصة ستريت عصرية",
+        price: "550",
         badge: "متاح الآن",
         badgeOrange: false,
         sizes: ["30", "32", "34", "36"],
@@ -2357,8 +2919,8 @@
         cat: "classic",
         catLabel: "أحذية · كاجوال",
         name: "حذاء كاجوال خفيف للخروج",
-        details: "{{أضف تفاصيل الحذاء، مثلاً: تصميم عملي خفيف يناسب اللبس الكاجوال والكلاسيك}}",
-        price: "{{السعر}}",
+        details: "تصميم أنيق خفيف ومريح يناسب اللبس الكاجوال والكلاسيك طوال اليوم",
+        price: "720",
         badge: "جديد",
         badgeOrange: true,
         sizes: ["40", "41", "42", "43", "44"],
@@ -2374,8 +2936,8 @@
         cat: "hoodies",
         catLabel: "ملابس · سويت شيرت",
         name: "سويت شيرت سادة بسوستة",
-        details: "{{أضف تفاصيل السويت شيرت، مثلاً: خامة دافئة وسوستة متينة مع جيوب جانبية}}",
-        price: "{{السعر}}",
+        details: "خامة قطنية دافئة وسوستة معدنية متينة مع جيوب جانبية مبطنة",
+        price: "590",
         badge: "متاح الآن",
         badgeOrange: false,
         sizes: ["M", "L", "XL", "XXL"],
@@ -2391,8 +2953,8 @@
         cat: "sneakers",
         catLabel: "أحذية · رياضي",
         name: "حذاء جري بنعل طبي خفيف",
-        details: "{{أضف تفاصيل الحذاء الرياضي، مثلاً: نعل ممتص للصدمات ووزن خفيف جداً}}",
-        price: "{{السعر}}",
+        details: "نعل ممتص للصدمات ووزن خفيف جداً يمنحك راحة تامة أثناء الجري والمشي",
+        price: "850",
         badge: "متاح الآن",
         badgeOrange: false,
         sizes: ["41", "42", "43", "44"],
@@ -2408,8 +2970,8 @@
         cat: "tees",
         catLabel: "ملابس · بولو",
         name: "تيشيرت بولو شيك للمناسبات",
-        details: "{{أضف تفاصيل البولو، مثلاً: خامة بيكيه فاخرة بتفاصيل ياقة متناسقة}}",
-        price: "{{السعر}}",
+        details: "خامة بيكيه فاخرة بياقة أنيقة وتفاصيل متقنة مناسبة للعمل والخروجات",
+        price: "420",
         badge: "متاح الآن",
         badgeOrange: false,
         sizes: ["M", "L", "XL", "XXL"],
@@ -2472,10 +3034,24 @@
 
     let currentFilter = "all";
     let currentSearch = "";
-    const bag = [];
+    let currentSort = "newest";
+    let currentSizeFilter = "all";
+
+    const BAG_KEY = "vento_bag_v1";
+    let bag = [];
+    try {
+      const raw = localStorage.getItem(BAG_KEY);
+      bag = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(bag)) bag = [];
+    } catch (_) {
+      bag = [];
+    }
+
     let activeQv = null;
     let selectedSize = "";
     let selectedColor = "";
+    let qvQty = 1;
+    const FREE_SHIPPING_THRESHOLD = 1200;
 
     const gridEl = document.getElementById("productGrid");
     const filterLabelEl = document.getElementById("activeFilterLabel");
@@ -2484,26 +3060,92 @@
       return WA_BASE + encodeURIComponent(text);
     }
 
+    function saveBag() {
+      try {
+        localStorage.setItem(BAG_KEY, JSON.stringify(bag));
+      } catch (_) {}
+      updateBagCounts();
+    }
+
+    function updateBagCounts() {
+      const totalCount = bag.reduce((sum, item) => sum + (item.qty || 1), 0);
+      const hCount = document.getElementById("headerBagCount");
+      const mCount = document.getElementById("mobileBagCount");
+      if (hCount) hCount.textContent = totalCount;
+      if (mCount) mCount.textContent = totalCount;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("cartToast");
+      if (!t) return;
+      const msgEl = document.getElementById("toastMsg");
+      if (msgEl) msgEl.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove("show"), 3500);
+    }
+
+    function applySorting(val) {
+      currentSort = val;
+      renderProducts();
+    }
+
+    function filterBySize(size) {
+      currentSizeFilter = size;
+      document.querySelectorAll(".size-chip-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.size === size);
+      });
+      renderProducts();
+    }
+
+    function quickAddCardToBag(id, event) {
+      if (event) event.stopPropagation();
+      const p = PRODUCTS.find((item) => item.id === id);
+      if (!p) return;
+      addToBag({
+        id: p.id,
+        name: p.name,
+        size: (p.sizes && p.sizes[0]) || "Free",
+        color: (p.colors && p.colors[0] && p.colors[0].name) || "أساسي",
+        price: formatPrice(p.price),
+        priceNum: parseNumericPrice(p.price),
+        qty: 1,
+        imageUrl: p.imageUrl,
+        details: !isPlaceholder(p.details) ? p.details.trim() : "",
+        waNote: p.waNote || ""
+      });
+    }
+
     function renderProducts() {
-      const list = PRODUCTS.filter((p) => {
+      let list = PRODUCTS.filter((p) => {
         const matchCat = currentFilter === "all" || p.cat === currentFilter;
         const q = currentSearch.trim().toLowerCase();
         const matchSearch = !q ||
           p.name.toLowerCase().includes(q) ||
           p.catLabel.toLowerCase().includes(q) ||
           (p.details || "").toLowerCase().includes(q);
-        return matchCat && matchSearch;
+        const matchSize = currentSizeFilter === "all" || (Array.isArray(p.sizes) && p.sizes.includes(currentSizeFilter));
+        return matchCat && matchSearch && matchSize;
       });
+
+      // Sorting
+      if (currentSort === "price-asc") {
+        list.sort((a, b) => parseNumericPrice(a.price) - parseNumericPrice(b.price));
+      } else if (currentSort === "price-desc") {
+        list.sort((a, b) => parseNumericPrice(b.price) - parseNumericPrice(a.price));
+      } else if (currentSort === "popular") {
+        list.sort((a, b) => (b.badgeOrange ? 1 : 0) - (a.badgeOrange ? 1 : 0));
+      }
 
       if (list.length === 0) {
         gridEl.innerHTML = `
           <div class="empty-state">
             <i class="ph ph-magnifying-glass" style="font-size: 36px; color: var(--orange-500);" aria-hidden="true"></i>
-            <div class="heading-5">مفيش موديل بنفس الكلمة دي حالياً</div>
-            <p class="body-6" style="color: var(--gray-500);">تقدر ترجع لكل التشكيلات أو تسألنا على WhatsApp وهنبعتلك المتاح فوراً.</p>
+            <div class="heading-5">مفيش موديل بنفس الاختيارات دي حالياً</div>
+            <p class="body-6" style="color: var(--gray-500);">تقدر تلغي الفلاتر أو تسألنا على WhatsApp وهنبعتلك المتاح فوراً في الفرع.</p>
             <div style="display: flex; gap: var(--s-100); flex-wrap: wrap; justify-content: center;">
               <button type="button" class="btn btn-outline-dark button-sm" onclick="resetFilter()">عرض كل التشكيلات</button>
-              <a href="${buildWaLink("أهلاً VENTO Store، بدور على: " + currentSearch)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary button-sm">اسأل على WhatsApp</a>
+              <a href="${buildWaLink("أهلاً VENTO Store، بدور على موديل معين: " + currentSearch)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary button-sm">اسأل على WhatsApp</a>
             </div>
           </div>
         `;
@@ -2550,8 +3192,8 @@
                 <i class="ph ph-whatsapp-logo" style="font-size: 16px;" aria-hidden="true"></i>
                 اطلب الآن
               </a>
-              <button type="button" class="pcard-add-btn" aria-label="أضف ${escapeHtml(p.name)} للسلة" onclick="openQuickView('${escapeHtml(p.id)}')">
-                <i class="ph ph-plus" style="font-size: 18px;" aria-hidden="true"></i>
+              <button type="button" class="pcard-add-btn" aria-label="أضف ${escapeHtml(p.name)} للسلة" title="إضافة سريعة للسلة" onclick="quickAddCardToBag('${escapeHtml(p.id)}', event)">
+                <i class="ph ph-shopping-bag" style="font-size: 18px;" aria-hidden="true"></i>
               </button>
             </div>
           </article>
@@ -2638,8 +3280,11 @@
       const p = PRODUCTS.find((item) => item.id === id);
       if (!p) return;
       activeQv = p;
-      selectedSize = p.sizes[0] || "";
-      selectedColor = (p.colors[0] && p.colors[0].name) || "";
+      selectedSize = (p.sizes && p.sizes[0]) || "";
+      selectedColor = (p.colors && p.colors[0] && p.colors[0].name) || "";
+      qvQty = 1;
+      const qvQtyEl = document.getElementById("qvQtyNum");
+      if (qvQtyEl) qvQtyEl.textContent = "1";
 
       const mediaSlot = document.getElementById("qvMediaSlot");
       if (p.imageUrl) {
@@ -2689,92 +3334,273 @@
     }
 
     function updateQvWaLink() {
-      const msg = buildProductWaMessage(activeQv, { size: selectedSize, color: selectedColor });
+      const msg = buildProductWaMessage(activeQv, { size: selectedSize, color: selectedColor, qty: qvQty });
       document.getElementById("qvWaBtn").href = buildWaLink(msg);
+    }
+
+    function changeQvQty(delta) {
+      qvQty = Math.max(1, qvQty + delta);
+      const el = document.getElementById("qvQtyNum");
+      if (el) el.textContent = qvQty;
+      updateQvWaLink();
+    }
+
+    function openSizeChartModal() {
+      openSheet("sizeChartSheet");
+    }
+
+    function switchSizeTab(tab) {
+      const isApparel = tab === "apparel";
+      document.getElementById("tabApparel").className = isApparel ? "btn btn-primary button-sm" : "btn btn-outline button-sm";
+      document.getElementById("tabFootwear").className = !isApparel ? "btn btn-primary button-sm" : "btn btn-outline button-sm";
+      document.getElementById("sizeApparelContent").style.display = isApparel ? "block" : "none";
+      document.getElementById("sizeFootwearContent").style.display = !isApparel ? "block" : "none";
+    }
+
+    function addToBag(item) {
+      const existing = bag.find((i) => i.id === item.id && i.size === item.size && i.color === item.color);
+      if (existing) {
+        existing.qty = (existing.qty || 1) + (item.qty || 1);
+      } else {
+        bag.push({
+          id: item.id,
+          name: item.name,
+          size: item.size,
+          color: item.color,
+          price: item.price,
+          priceNum: item.priceNum,
+          qty: item.qty || 1,
+          imageUrl: item.imageUrl || "",
+          details: item.details || "",
+          waNote: item.waNote || ""
+        });
+      }
+      saveBag();
+      showToast("تمت إضافة " + item.name + " إلى السلة 🛍️");
+    }
+
+    function changeBagQty(idx, delta) {
+      if (!bag[idx]) return;
+      bag[idx].qty = (bag[idx].qty || 1) + delta;
+      if (bag[idx].qty <= 0) {
+        bag.splice(idx, 1);
+      }
+      saveBag();
+      renderBagSheet();
+    }
+
+    function removeFromBag(idx) {
+      bag.splice(idx, 1);
+      saveBag();
+      renderBagSheet();
+    }
+
+    function clearBag() {
+      if (!confirm("هل أنت متأكد من تفريغ سلة المشتريات بالكامل؟")) return;
+      bag = [];
+      saveBag();
+      renderBagSheet();
     }
 
     document.getElementById("qvAddBagBtn").addEventListener("click", () => {
       if (!activeQv) return;
-      bag.push({
+      addToBag({
+        id: activeQv.id,
         name: activeQv.name,
         size: selectedSize,
         color: selectedColor,
         price: formatPrice(activeQv.price),
         priceNum: parseNumericPrice(activeQv.price),
+        qty: qvQty,
+        imageUrl: activeQv.imageUrl,
         details: !isPlaceholder(activeQv.details) ? activeQv.details.trim() : "",
         waNote: activeQv.waNote || ""
       });
-      updateBagCounts();
       closeSheet("quickViewSheet");
       openBagSheet();
     });
 
-    function updateBagCounts() {
-      document.getElementById("headerBagCount").textContent = bag.length;
-      document.getElementById("mobileBagCount").textContent = bag.length;
-    }
-
-    function removeFromBag(idx) {
-      bag.splice(idx, 1);
-      updateBagCounts();
-      renderBagSheet();
-    }
-
     function renderBagSheet() {
       const el = document.getElementById("bagContent");
+      const shipBarEl = document.getElementById("bagShippingBar");
+      if (!el) return;
+
       if (bag.length === 0) {
+        if (shipBarEl) shipBarEl.innerHTML = "";
         el.innerHTML = `
           <div style="text-align:center; padding: var(--s-300) var(--s-0); display:flex; flex-direction:column; align-items:center; gap:var(--s-200);">
-            <i class="ph ph-shopping-bag" style="font-size:40px; color:var(--orange-500);" aria-hidden="true"></i>
-            <div class="body-1">سلة طلباتك فاضية حالياً</div>
-            <p class="body-6" style="color:var(--gray-500);">اختار أي قطعة من التشكيلات أو اطلب مننا مباشرة على WhatsApp.</p>
-            <a href="${buildWaLink("أهلاً VENTO Store، عايز أشوف أحدث المنتجات المتاحة")}" target="_blank" rel="noopener noreferrer" class="btn btn-primary button-md" style="width:100%;">
+            <i class="ph ph-shopping-bag" style="font-size:44px; color:var(--orange-500);" aria-hidden="true"></i>
+            <div class="heading-5">سلة طلباتك فاضية حالياً</div>
+            <p class="body-6" style="color:var(--gray-500); max-width:320px;">اختار أي قطعة من التشكيلات بالأسفل وأضفها للسلة، أو تواصل معنا مباشرة على WhatsApp.</p>
+            <a href="${buildWaLink("أهلاً VENTO Store، عايز أشوف أحدث المنتجات المتاحة في المتجر")}" target="_blank" rel="noopener noreferrer" class="btn btn-primary button-md" style="width:100%;">
               <i class="ph ph-whatsapp-logo" style="font-size:20px;" aria-hidden="true"></i>
-              تواصل الآن عبر WhatsApp
+              تواصل معنا الآن عبر WhatsApp
             </a>
           </div>
         `;
         return;
       }
 
-      const itemsHtml = bag.map((item, idx) => `
-        <div class="bag-row">
-          <div>
-            <div class="body-4">${escapeHtml(item.name)}</div>
-            <div class="caption-4" style="color:var(--gray-500);">المقاس: ${escapeHtml(item.size)} · اللون: ${escapeHtml(item.color)} · ${escapeHtml(item.price)}</div>
+      const total = bag.reduce((acc, i) => acc + ((i.priceNum || 0) * (i.qty || 1)), 0);
+      const qualified = total >= FREE_SHIPPING_THRESHOLD;
+      const remaining = Math.max(0, FREE_SHIPPING_THRESHOLD - total);
+      const pct = Math.min(100, Math.round((total / FREE_SHIPPING_THRESHOLD) * 100));
+
+      if (shipBarEl) {
+        shipBarEl.innerHTML = `
+          <div class="shipping-bar-card ${qualified ? "qualified" : ""}">
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px;">
+              <span>${qualified ? "🎉 مبروك! طلبك مؤهل لـ <strong>الشحن المجاني</strong> لكل مصر!" : `🚚 فاضلك <strong>${remaining} ج.م</strong> فقط للحصول على <strong>شحن مجاني</strong>!`}</span>
+              <span style="font-weight:700;">${pct}%</span>
+            </div>
+            <div class="shipping-bar-track">
+              <div class="shipping-bar-fill" style="width: ${pct}%;"></div>
+            </div>
           </div>
-          <button type="button" class="bag-remove" aria-label="حذف القطعة" onclick="removeFromBag(${idx})">
-            <i class="ph ph-trash" style="font-size:18px;" aria-hidden="true"></i>
-          </button>
-        </div>
-      `).join("");
+        `;
+      }
 
-      const allNumeric = bag.every((i) => typeof i.priceNum === "number" && !Number.isNaN(i.priceNum));
-      const total = allNumeric ? bag.reduce((acc, i) => acc + i.priceNum, 0) : null;
+      const itemsHtml = bag.map((item, idx) => {
+        const itemLineTotal = (item.priceNum || 0) * (item.qty || 1);
+        const thumbHtml = item.imageUrl
+          ? `<img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.name)}" />`
+          : `<i class="ph ph-t-shirt" style="font-size:24px; color:var(--gray-400);"></i>`;
 
-      const summary = bag.map((i, n) => {
-        let line = `${n + 1}) ${i.name} — السعر: ${i.price} | المقاس: ${i.size} | اللون: ${i.color}`;
-        if (i.details) line += `\n   التفاصيل: ${i.details}`;
-        if (i.waNote) line += `\n   ملاحظة: ${i.waNote}`;
-        return line;
-      }).join("\n");
+        return `
+          <div class="bag-row">
+            <div class="bag-thumb">${thumbHtml}</div>
+            <div class="bag-info">
+              <div class="bag-title">${escapeHtml(item.name)}</div>
+              <div class="bag-meta">
+                <span>المقاس: <strong>${escapeHtml(item.size)}</strong></span>
+                <span>·</span>
+                <span>اللون: <strong>${escapeHtml(item.color)}</strong></span>
+              </div>
+              <div class="bag-price">${itemLineTotal > 0 ? itemLineTotal + " ج.م" : escapeHtml(item.price)}</div>
+            </div>
+            <div class="bag-controls">
+              <div class="qty-stepper">
+                <button type="button" class="qty-btn" onclick="changeBagQty(${idx}, -1)" aria-label="تقليل"><i class="ph ph-minus" aria-hidden="true"></i></button>
+                <span class="qty-num">${item.qty || 1}</span>
+                <button type="button" class="qty-btn" onclick="changeBagQty(${idx}, 1)" aria-label="زيادة"><i class="ph ph-plus" aria-hidden="true"></i></button>
+              </div>
+              <button type="button" class="bag-remove" aria-label="حذف القطعة" title="حذف" onclick="removeFromBag(${idx})">
+                <i class="ph ph-trash" style="font-size:16px;" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
 
-      const totalLine = total !== null ? `\nالإجمالي المبدئي: ${total} ج.م` : "";
-      const fullMsg = `أهلاً ${CFG.storeName || "VENTO Store"}، عايز أطلب القطع التالية:\n${summary}${totalLine}`;
+      const shippingCost = qualified ? 0 : 40;
+      const grandTotal = total + shippingCost;
 
       el.innerHTML = `
         <div class="bag-list">${itemsHtml}</div>
-        ${total !== null ? `<div style="display:flex; justify-content:space-between; align-items:center; padding:var(--s-75) var(--s-100); background:var(--orange-50); border-radius:var(--r-8);"><span class="body-4">الإجمالي المبدئي</span><span class="body-1" style="color:var(--orange-700);">${total} ج.م</span></div>` : ""}
-        <a href="${buildWaLink(fullMsg)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary button-md" style="width:100%; margin-top:var(--s-100);">
-          <i class="ph ph-whatsapp-logo" style="font-size:20px;" aria-hidden="true"></i>
-          إرسال الطلب بالكامل على WhatsApp
-        </a>
+        
+        <div style="background-color: var(--studio-bg); border-radius: var(--r-12); padding: var(--s-100); margin-top: var(--s-100); display: flex; flex-direction: column; gap: 8px;">
+          <div style="display:flex; justify-content:space-between; font-size:13px; color:var(--gray-700);">
+            <span>إجمالي المنتجات:</span>
+            <span>${total} ج.م</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:13px; color:var(--gray-700);">
+            <span>الشحن:</span>
+            <span style="color:${qualified ? "#059669" : "var(--gray-900)"}; font-weight:600;">${qualified ? "مجاناً 🎁" : "40 ج.م"}</span>
+          </div>
+          <div style="height:1px; background:var(--gray-200); margin:2px 0;"></div>
+          <div style="display:flex; justify-content:space-between; font-size:15px; font-weight:700;">
+            <span>الإجمالي النهائي للدفع:</span>
+            <span style="color:var(--orange-600);">${grandTotal} ج.م</span>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:8px; margin-top:var(--s-100);">
+          <button type="button" class="btn btn-primary button-md" style="width:100%; min-height:48px;" onclick="openCheckoutModal()">
+            <i class="ph ph-receipt" style="font-size:20px;" aria-hidden="true"></i>
+            إتمام الطلب وبيانات الشحن
+          </button>
+          
+          <div style="display:flex; justify-content:space-between; align-items:center; padding: 0 4px;">
+            <button type="button" class="btn btn-outline button-sm" style="font-size:12px;" onclick="clearBag()">
+              <i class="ph ph-trash" aria-hidden="true"></i> تفريغ السلة
+            </button>
+            <span style="font-size:11px; color:var(--gray-500);">🛡️ الدفع عند الاستلام مع المعاينة</span>
+          </div>
+        </div>
       `;
     }
 
     function openBagSheet() {
       renderBagSheet();
       openSheet("bagSheet");
+    }
+
+    function openCheckoutModal() {
+      if (bag.length === 0) return;
+      closeSheet("bagSheet");
+
+      const total = bag.reduce((acc, i) => acc + ((i.priceNum || 0) * (i.qty || 1)), 0);
+      const totalCount = bag.reduce((sum, item) => sum + (item.qty || 1), 0);
+      const shippingCost = total >= FREE_SHIPPING_THRESHOLD ? 0 : 40;
+      const grandTotal = total + shippingCost;
+
+      const totalEl = document.getElementById("checkoutTotalVal");
+      const countEl = document.getElementById("checkoutItemCount");
+      if (totalEl) totalEl.textContent = grandTotal + " ج.م" + (shippingCost === 0 ? " (شحن مجاني)" : " (شامل الشحن)");
+      if (countEl) countEl.textContent = totalCount + " قطع في السلة";
+
+      setTimeout(() => {
+        openSheet("checkoutSheet");
+      }, 150);
+    }
+
+    function handleCheckoutSubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById("custName").value.trim();
+      const phone = document.getElementById("custPhone").value.trim();
+      const gov = document.getElementById("custGov").value;
+      const address = document.getElementById("custAddress").value.trim();
+      const notes = document.getElementById("custNotes").value.trim();
+
+      const total = bag.reduce((acc, i) => acc + ((i.priceNum || 0) * (i.qty || 1)), 0);
+      const shippingCost = total >= FREE_SHIPPING_THRESHOLD ? 0 : 40;
+      const grandTotal = total + shippingCost;
+      const orderCode = "VNT-" + Math.floor(1000 + Math.random() * 9000);
+
+      const itemsList = bag.map((i, n) => {
+        const itemLineTotal = (i.priceNum || 0) * (i.qty || 1);
+        let s = `${n + 1}️⃣ *${i.name}* (الكمية: ${i.qty || 1})\n   ▫️ المقاس: ${i.size} | اللون: ${i.color}\n   ▫️ السعر: ${i.price}${i.qty > 1 ? ` (الإجمالي: ${itemLineTotal} ج.م)` : ""}`;
+        if (i.details) s += `\n   ▫️ تفاصيل: ${i.details}`;
+        return s;
+      }).join("\n\n");
+
+      const invoiceMsg = [
+        `🧾 *فاتورة طلب جديدة — VENTO Store*`,
+        `🔢 *كود الطلب:* #${orderCode}`,
+        `━━━━━━━━━━━━━━━━━━`,
+        `👤 *اسم العميل:* ${name}`,
+        `📱 *رقم الهاتف:* ${phone}`,
+        `🏛️ *المحافظة:* ${gov}`,
+        `📍 *العنوان:* ${address}`,
+        notes ? `📝 *ملاحظات التوصيل:* ${notes}` : "",
+        `━━━━━━━━━━━━━━━━━━`,
+        `📦 *القطع المطلوبة:*`,
+        itemsList,
+        `━━━━━━━━━━━━━━━━━━`,
+        `💰 *إجمالي المنتجات:* ${total} ج.م`,
+        `🚚 *الشحن:* ${shippingCost === 0 ? "مجاني (عرض فوق 1200 ج)" : "40 ج.م"}`,
+        `💵 *الإجمالي النهائي للدفع:* ${grandTotal} ج.م`,
+        `🛡️ *طريقة الدفع:* نقداً عند الاستلام بعد المعاينة والقياس`,
+        `━━━━━━━━━━━━━━━━━━`,
+        `شكراً لاختيارك VENTO Store! 🌟`
+      ].filter(Boolean).join("\n");
+
+      // Clear bag and open WhatsApp
+      bag = [];
+      saveBag();
+      closeSheet("checkoutSheet");
+      showToast("تم تجهيز الفاتورة ونقلك لـ WhatsApp لتأكيد طلبك! 🎉");
+      window.open(buildWaLink(invoiceMsg), "_blank");
     }
 
     // Search form validation (B9/B10)
@@ -2923,6 +3749,7 @@
     })();
 
     // Initial render + live cloud/JSON/local load
+    updateBagCounts();
     renderProducts();
     loadProducts();
   </script>

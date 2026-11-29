@@ -1474,8 +1474,63 @@
     }
     .review-login-prompt {
       text-align: center;
-      padding: 20px;
+      padding: 12px 8px;
+      max-width: 420px;
+      margin: 0 auto;
     }
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--gray-200);
+      padding: 4px;
+      border-radius: var(--r-8);
+      margin-bottom: 14px;
+    }
+    .auth-tab-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 12px;
+      border-radius: var(--r-6);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--gray-700);
+      cursor: pointer;
+      transition: all 180ms ease;
+    }
+    .auth-tab-btn.active {
+      background: #FFFFFF;
+      color: var(--vp);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+    .review-auth-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-align: right;
+    }
+    .review-auth-input {
+      width: 100%;
+      border: 1.5px solid var(--gray-200);
+      border-radius: var(--r-8);
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 14px;
+      background: #FFFFFF;
+      outline: none;
+      transition: border-color 200ms ease;
+    }
+    .review-auth-input:focus { border-color: var(--vp); }
+    .review-auth-msg {
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 10px;
+      border-radius: var(--r-6);
+      display: none;
+    }
+    .review-auth-msg.err { display: block; background: #FEE2E2; color: #B91C1C; }
+    .review-auth-msg.ok  { display: block; background: #DCFCE7; color: #15803D; }
     .google-login-btn {
       display: inline-flex;
       align-items: center;
@@ -2517,13 +2572,23 @@
 
         <!-- Write Review Form -->
         <div class="review-form-wrap" id="reviewFormWrap">
-          <!-- Login prompt (shown when not logged in) -->
+          <!-- Login / Sign Up prompt (100% Free Supabase Email Auth) -->
           <div class="review-login-prompt" id="reviewLoginPrompt">
-            <p class="body-3" style="margin-bottom: 14px; color: var(--gray-700);">عندك تجربة مع VENTO؟ شاركنا رأيك!</p>
-            <button type="button" class="google-login-btn" onclick="loginWithGoogle()">
-              <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" />
-              سجل دخول بحساب Google
-            </button>
+            <p class="body-3" style="margin-bottom: 12px; color: var(--gray-900); font-weight: 800;">عندك تجربة مع VENTO؟ سجل وشاركنا رأيك!</p>
+            <div class="auth-tabs" role="tablist">
+              <button type="button" class="auth-tab-btn active" id="authTabSignup" onclick="switchAuthMode('signup')">حساب جديد</button>
+              <button type="button" class="auth-tab-btn" id="authTabLogin" onclick="switchAuthMode('login')">تسجيل دخول</button>
+            </div>
+            <form class="review-auth-form" id="reviewAuthForm" onsubmit="handleReviewAuth(event)">
+              <input type="text" class="review-auth-input" id="authNameInput" placeholder="الاسم بالكامل (مثال: أحمد محمد)" required minlength="2" />
+              <input type="email" class="review-auth-input" id="authEmailInput" placeholder="البريد الإلكتروني (Gmail أو أي إيميل)" required dir="ltr" style="text-align: right;" />
+              <input type="password" class="review-auth-input" id="authPassInput" placeholder="كلمة المرور (6 حروف أو أكثر)" required minlength="6" dir="ltr" style="text-align: right;" />
+              <div class="review-auth-msg" id="reviewAuthMsg"></div>
+              <button type="submit" class="btn btn-primary button-md" id="reviewAuthSubmitBtn" style="width: 100%; justify-content: center;">
+                <i class="ph ph-user-plus" style="font-size: 18px;" aria-hidden="true"></i>
+                إنشاء حساب وكتابة تقييم
+              </button>
+            </form>
           </div>
 
           <!-- Review form (shown when logged in) -->
@@ -4034,7 +4099,7 @@
             `━━━━━━━━━━━━━━━━━━`,
             `🔢 الكود: #${orderCode}`,
             `👤 الاسم: ${name}`,
-            `📱 الموبايل: ${phone}`,
+            `📱 الموبايل: \`${phone}\``,
             `📍 المحافظة: ${gov}`,
             `🏠 العنوان: ${address}`,
             notes ? `📝 ملاحظات: ${notes}` : "",
@@ -4044,12 +4109,30 @@
             `💰 الإجمالي: ${grandTotal.toLocaleString("ar-EG")} ج.م`,
             `🚚 الشحن: ${shippingCost === 0 ? "مجاناً ✅" : shippingCost + " ج"}`,
             `💳 الدفع: نقداً عند الاستلام`,
+            `━━━━━━━━━━━━━━━━━━`,
+            `⚪ الحالة: لم يتم التواصل بعد`,
           ].filter(Boolean).join("\n");
+
+          let waPhone = phone.replace(/[\s\-+]/g, "");
+          if (waPhone.startsWith("0")) waPhone = "2" + waPhone;
+          else if (!waPhone.startsWith("2")) waPhone = "20" + waPhone;
+          const waText = encodeURIComponent(`أهلاً ${name}، أنا من VENTO Store بخصوص طلبك رقم #${orderCode} 🛒`);
+          const replyMarkup = {
+            inline_keyboard: [
+              [{ text: `📱 واتساب العميل (${phone})`, url: `https://wa.me/${waPhone}?text=${waText}` }],
+              [{ text: `✅ تم التواصل مع العميل`, callback_data: `contacted:#${orderCode}` }]
+            ]
+          };
 
           const tgRes = await fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendMessage`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ chat_id: TG_CHATID, text: msg, parse_mode: "Markdown" })
+            body: JSON.stringify({
+              chat_id: TG_CHATID,
+              text: msg,
+              parse_mode: "Markdown",
+              reply_markup: replyMarkup
+            })
           });
           sent = tgRes.ok;
         }
@@ -4366,18 +4449,82 @@
       document.getElementById("reviewFormArea").style.display = "none";
     }
 
-    async function loginWithGoogle() {
+    let authMode = "signup";
+
+    function switchAuthMode(mode) {
+      authMode = mode;
+      const tabSignup = document.getElementById("authTabSignup");
+      const tabLogin = document.getElementById("authTabLogin");
+      const nameInput = document.getElementById("authNameInput");
+      const submitBtn = document.getElementById("reviewAuthSubmitBtn");
+      const msgEl = document.getElementById("reviewAuthMsg");
+      if (msgEl) { msgEl.className = "review-auth-msg"; msgEl.textContent = ""; }
+
+      if (mode === "signup") {
+        tabSignup.classList.add("active");
+        tabLogin.classList.remove("active");
+        nameInput.style.display = "block";
+        nameInput.required = true;
+        submitBtn.innerHTML = '<i class="ph ph-user-plus" style="font-size: 18px;" aria-hidden="true"></i> إنشاء حساب وكتابة تقييم';
+      } else {
+        tabLogin.classList.add("active");
+        tabSignup.classList.remove("active");
+        nameInput.style.display = "none";
+        nameInput.required = false;
+        submitBtn.innerHTML = '<i class="ph ph-sign-in" style="font-size: 18px;" aria-hidden="true"></i> دخول وكتابة تقييم';
+      }
+    }
+
+    async function handleReviewAuth(e) {
+      e.preventDefault();
       if (!sbClient) {
         alert("نظام التقييمات غير متاح حالياً");
         return;
       }
-      const { error } = await sbClient.auth.signInWithOAuth({
-        provider: "google",
-        options: { redirectTo: window.location.href }
-      });
-      if (error) {
-        console.error("Login error:", error);
-        alert("حدث خطأ في تسجيل الدخول: " + error.message);
+      const email = document.getElementById("authEmailInput").value.trim();
+      const password = document.getElementById("authPassInput").value;
+      const fullName = document.getElementById("authNameInput").value.trim();
+      const msgEl = document.getElementById("reviewAuthMsg");
+      const btn = document.getElementById("reviewAuthSubmitBtn");
+      const origHtml = btn.innerHTML;
+
+      msgEl.className = "review-auth-msg";
+      msgEl.textContent = "";
+      btn.disabled = true;
+      btn.innerHTML = '<i class="ph ph-spinner" style="font-size:18px;animation:spin 1s linear infinite;" aria-hidden="true"></i> جاري التنفيذ...';
+
+      try {
+        if (authMode === "signup") {
+          const { data, error } = await sbClient.auth.signUp({
+            email,
+            password,
+            options: { data: { full_name: fullName } }
+          });
+          if (error) throw error;
+          if (data.session) {
+            reviewUser = data.session.user;
+            showReviewForm();
+          } else {
+            msgEl.className = "review-auth-msg ok";
+            msgEl.textContent = "✅ تم إنشاء الحساب! افحص بريدك الإلكتروني لتأكيد الحساب ثم سجل دخول.";
+          }
+        } else {
+          const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          reviewUser = data.user;
+          showReviewForm();
+        }
+      } catch (err) {
+        console.error("Auth error:", err);
+        msgEl.className = "review-auth-msg err";
+        const m = (err.message || "").toLowerCase();
+        if (m.includes("invalid login")) msgEl.textContent = "❌ الإيميل أو كلمة المرور غير صحيحة";
+        else if (m.includes("already registered")) msgEl.textContent = "❌ هذا الإيميل مسجل بالفعل — اختار 'تسجيل دخول'";
+        else if (m.includes("email not confirmed")) msgEl.textContent = "⚠️ يرجى تأكيد الإيميل من الرسالة المرسلة لبريدك أولاً";
+        else msgEl.textContent = "❌ " + (err.message || "حدث خطأ، حاول مرة أخرى");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
       }
     }
 

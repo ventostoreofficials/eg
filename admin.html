@@ -979,7 +979,7 @@ create policy "Authenticated admin delete images"
               </div>
               <button type="button" class="btn btn-outline" id="clearImgBtn" style="display: none;">مسح</button>
             </div>
-            <input type="url" id="prodImageUrl" class="input" placeholder="أو الصق رابط الصورة المباشر هنا (https://...)" />
+            <input type="text" id="prodImageUrl" class="input" placeholder="أو الصق رابط/مسار الصورة هنا (https://... أو images/...)" />
             <div style="border-top: 1px dashed var(--gray-300); padding-top: 10px; margin-top: 4px; display: flex; flex-direction: column; gap: 6px;">
               <label class="caption-3" style="color: var(--orange-600); font-weight: 800; display: flex; align-items: center; gap: 6px;">
                 <i class="ph ph-images" style="font-size: 17px;" aria-hidden="true"></i>
@@ -1441,7 +1441,7 @@ create policy "Authenticated admin delete images"
                 اختر صورة
                 <input type="file" accept="image/*" style="display:none;" onchange="setColorImageFile(${idx}, this)" />
               </label>
-              <input type="url" class="input" value="${escapeHtml(c.imageUrl || '')}" placeholder="أو رابط صورة اللون..." style="flex:1; min-width:130px; height:34px; font-size:12px;" oninput="setColorImageUrl(${idx}, this.value)" />
+              <input type="text" class="input" value="${escapeHtml(c.imageUrl || '')}" placeholder="أو رابط/مسار صورة اللون..." style="flex:1; min-width:130px; height:34px; font-size:12px;" oninput="setColorImageUrl(${idx}, this.value)" />
               ${preview ? `<button type="button" onclick="clearColorImage(${idx})" style="background:none;border:none;color:#DC2626;cursor:pointer;font-size:16px;font-weight:900;" title="مسح صورة اللون">×</button>` : ""}
             </div>
           `;

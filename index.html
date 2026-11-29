@@ -3155,11 +3155,11 @@
       supabaseAnonKey: "{{SUPABASE_ANON_KEY}}",
       // ── Telegram Bot (ضع بياناتك هنا بعد عمل البوت من @BotFather) ──────
       tgToken:  "9288837579:AAEJqORelRxv9q3I1DpxTbke3d4XAdaRqoc",
-      tgChatId: "1325365113"
+      tgChatId: "1325365113,5229578948"
     };
     CFG.waNumber = CFG.waNumber || "201223906656";
     CFG.tgToken = CFG.tgToken || "9288837579:AAEJqORelRxv9q3I1DpxTbke3d4XAdaRqoc";
-    CFG.tgChatId = CFG.tgChatId || "1325365113";
+    CFG.tgChatId = CFG.tgChatId || "1325365113,5229578948";
     const WA_BASE = "https://wa.me/" + CFG.waNumber + "?text=";
     const LOCAL_PRODUCTS_KEY = "vento_products_v2";
 
@@ -4186,17 +4186,23 @@
             ]
           };
 
-          const tgRes = await fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendMessage`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              chat_id: TG_CHATID,
-              text: msg,
-              parse_mode: "Markdown",
-              reply_markup: replyMarkup
-            })
-          });
-          sent = tgRes.ok;
+          const chatIds = Array.isArray(TG_CHATID)
+            ? TG_CHATID
+            : String(TG_CHATID).split(",").map(s => s.trim()).filter(Boolean);
+
+          const results = await Promise.all(chatIds.map(cid =>
+            fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendMessage`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                chat_id: cid,
+                text: msg,
+                parse_mode: "Markdown",
+                reply_markup: replyMarkup
+              })
+            }).then(r => r.ok).catch(() => false)
+          ));
+          sent = results.some(Boolean);
         }
       } catch (err) {
         console.warn("Telegram send error:", err);

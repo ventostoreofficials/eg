@@ -6,7 +6,9 @@
  */
 window.VENTO_CONFIG = {
   storeName: "VENTO Store",
-  waNumber: "201091457854",
+  waNumber: "201223906656",
+  tgToken: "9288837579:AAEJqORelRxv9q3I1DpxTbke3d4XAdaRqoc",
+  tgChatId: "1325365113",
 
   // بيانات مشروع Supabase المجاني (للمصادقة الحقيقية وحفظ المنتجات لكل العملاء)
   supabaseUrl: "https://tptwbonxheziaxcjchbm.supabase.co",

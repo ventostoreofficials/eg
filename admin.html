@@ -789,6 +789,10 @@ create policy "Authenticated admin delete images"
           </select>
         </div>
         <div class="toolbar-btns">
+          <button type="button" class="btn btn-outline" id="syncProductsBtn" onclick="syncDefaultProductsToSupabase()">
+            <i class="ph ph-cloud-arrow-up" style="font-size: 18px;" aria-hidden="true"></i>
+            استيراد منتجات المتجر للداتابيز
+          </button>
           <button type="button" class="btn btn-outline" id="exportJsonBtn">
             <i class="ph ph-download-simple" style="font-size: 18px;" aria-hidden="true"></i>
             تصدير products.json
@@ -1142,6 +1146,10 @@ create policy "Authenticated admin delete images"
           .order("created_at", { ascending: false });
         if (!error && Array.isArray(data)) {
           products = data.map(normalizeProduct);
+          const realCount = products.filter(p => p && p.name && !["dd", "test", "تجربة"].includes(p.name.trim().toLowerCase())).length;
+          if (realCount < 3) {
+            showBanner("الداتابيز لا تحتوي على منتجات المتجر الـ 12 بعد — اضغط زر «استيراد منتجات المتجر للداتابيز» بالأسفل لنقلها كلها إلى Supabase والتحكم فيها من هنا.", "warn");
+          }
           renderDashboard();
           return;
         }
@@ -1559,6 +1567,56 @@ create policy "Authenticated admin delete images"
         renderDashboard();
       }
       showBanner("تم حذف المنتج.", "success");
+    }
+
+    async function syncDefaultProductsToSupabase() {
+      if (!hasSupabase) {
+        showBanner("Supabase غير متصل — تأكد من إعداد vento-config.js.", "error");
+        return;
+      }
+      const btn = document.getElementById("syncProductsBtn");
+      if (btn) btn.disabled = true;
+
+      try {
+        let sourceList = DEFAULT_PRODUCTS;
+        if (window.location.protocol.startsWith("http")) {
+          try {
+            const res = await fetch("./products.json?v=" + Date.now());
+            if (res.ok) {
+              const json = await res.json();
+              if (Array.isArray(json) && json.length > 0) sourceList = json;
+            }
+          } catch (_) {}
+        }
+
+        const rows = sourceList.map((p, idx) => ({
+          id: p.id,
+          cat: p.cat,
+          cat_label: p.catLabel || "",
+          name: p.name,
+          details: p.details || "",
+          price: String(p.price || "0"),
+          badge: p.badge || "",
+          badge_orange: Boolean(p.badgeOrange),
+          sizes: p.sizes || [],
+          colors: p.colors || [],
+          image_url: p.imageUrl || "",
+          wa_note: p.waNote || "",
+          sort_order: idx + 1
+        }));
+
+        const { error } = await sb.from("vento_products").upsert(rows, { onConflict: "id" });
+        if (error) {
+          showBanner("تعذر الاستيراد إلى Supabase: " + error.message, "error");
+          return;
+        }
+        await loadAdminProducts();
+        showBanner(`✅ تم استيراد ${rows.length} منتج إلى Supabase بنجاح! أي تعديل تعمله هنا هيسمّع في المتجر فوراً.`, "success");
+      } catch (err) {
+        showBanner("حدث خطأ أثناء الاستيراد: " + (err.message || err), "error");
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     }
 
     // Export products.json for static GitHub Pages sync

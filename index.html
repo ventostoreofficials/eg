@@ -2921,7 +2921,7 @@
 
         <div class="form-group">
           <label for="custGov">المحافظة <span style="color: red;">*</span></label>
-          <select id="custGov" class="form-control" required>
+          <select id="custGov" class="form-control" required onchange="updateCheckoutTotals()">
             <option value="">اختر المحافظة</option>
             <option value="الغربية (طنطا والسنطة وزفتى وكفر الزيات وبسيون)">الغربية (طنطا والمراكز)</option>
             <option value="القاهرة">القاهرة</option>
@@ -2950,6 +2950,7 @@
             <option value="شمال سيناء / جنوب سيناء">سيناء</option>
             <option value="الوادي الجديد">الوادي الجديد</option>
           </select>
+          <div id="govShippingHint" style="font-size:12px; font-weight:700; color:var(--vp); margin-top:5px;"></div>
         </div>
 
         <div class="form-group">
@@ -3535,7 +3536,47 @@
     let selectedSize = "";
     let selectedColor = "";
     let qvQty = 1;
-    const FREE_SHIPPING_THRESHOLD = 1200;
+    let shippingConfig = { defaultPrice: 65, freeThreshold: 1200, overrides: {} };
+    let FREE_SHIPPING_THRESHOLD = 1200;
+
+    function getShippingCost(total, gov) {
+      const freeThresh = Number(shippingConfig.freeThreshold || 0);
+      if (freeThresh > 0 && total >= freeThresh) return 0;
+      if (gov && shippingConfig.overrides && Object.prototype.hasOwnProperty.call(shippingConfig.overrides, gov)) {
+        return Number(shippingConfig.overrides[gov]);
+      }
+      return Number(shippingConfig.defaultPrice ?? 65);
+    }
+
+    async function loadShippingSettings() {
+      let loaded = null;
+      const hasSb = CFG.supabaseUrl && !CFG.supabaseUrl.includes("{{") && CFG.supabaseAnonKey && !CFG.supabaseAnonKey.includes("{{") && window.supabase;
+      if (hasSb) {
+        try {
+          const client = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey);
+          const { data, error } = await client
+            .from("vento_settings")
+            .select("value")
+            .eq("key", "shipping_rates")
+            .maybeSingle();
+          if (!error && data && data.value) loaded = data.value;
+        } catch (_) {}
+      }
+      if (!loaded) {
+        try {
+          const raw = localStorage.getItem("vento_shipping_settings");
+          if (raw) loaded = JSON.parse(raw);
+        } catch (_) {}
+      }
+      if (loaded) {
+        shippingConfig = {
+          defaultPrice: Number(loaded.defaultPrice ?? 65),
+          freeThreshold: Number(loaded.freeThreshold ?? 1200),
+          overrides: loaded.overrides && typeof loaded.overrides === "object" ? loaded.overrides : {}
+        };
+        FREE_SHIPPING_THRESHOLD = shippingConfig.freeThreshold;
+      }
+    }
 
     const gridEl = document.getElementById("productGrid");
     const filterLabelEl = document.getElementById("activeFilterLabel");
@@ -3985,7 +4026,9 @@
         `;
       }).join("");
 
-      const shippingCost = qualified ? 0 : 40;
+      const govEl = document.getElementById("custGov");
+      const currentGov = govEl ? govEl.value : "";
+      const shippingCost = getShippingCost(total, currentGov);
       const grandTotal = total + shippingCost;
 
       el.innerHTML = `
@@ -3997,8 +4040,8 @@
             <span>${total} ج.م</span>
           </div>
           <div style="display:flex; justify-content:space-between; font-size:13px; color:var(--gray-700);">
-            <span>الشحن:</span>
-            <span style="color:${qualified ? "#059669" : "var(--gray-900)"}; font-weight:600;">${qualified ? "مجاناً 🎁" : "40 ج.م"}</span>
+            <span>الشحن ${currentGov ? "" : "(الافتراضي)"}:</span>
+            <span style="color:${shippingCost === 0 ? "#059669" : "var(--gray-900)"}; font-weight:600;">${shippingCost === 0 ? "مجاناً 🎁" : shippingCost + " ج.م"}</span>
           </div>
           <div style="height:1px; background:var(--gray-200); margin:2px 0;"></div>
           <div style="display:flex; justify-content:space-between; font-size:15px; font-weight:700;">
@@ -4028,20 +4071,39 @@
       openSheet("bagSheet");
     }
 
-    function openCheckoutModal() {
-      if (bag.length === 0) return;
-      closeSheet("bagSheet");
-
+    function updateCheckoutTotals() {
       const total = bag.reduce((acc, i) => acc + ((i.priceNum || 0) * (i.qty || 1)), 0);
       const totalCount = bag.reduce((sum, item) => sum + (item.qty || 1), 0);
-      const shippingCost = total >= FREE_SHIPPING_THRESHOLD ? 0 : 40;
+      const gov = document.getElementById("custGov")?.value || "";
+      const shippingCost = getShippingCost(total, gov);
       const grandTotal = total + shippingCost;
 
       const totalEl = document.getElementById("checkoutTotalVal");
       const countEl = document.getElementById("checkoutItemCount");
-      if (totalEl) totalEl.textContent = grandTotal + " ج.م" + (shippingCost === 0 ? " (شحن مجاني)" : " (شامل الشحن)");
-      if (countEl) countEl.textContent = totalCount + " قطع في السلة";
+      const hintEl = document.getElementById("govShippingHint");
 
+      if (totalEl) {
+        totalEl.textContent = grandTotal + " ج.م" + (shippingCost === 0 ? " (شحن مجاني)" : ` (شامل ${shippingCost} ج شحن)`);
+      }
+      if (countEl) countEl.textContent = totalCount + " قطع في السلة";
+      if (hintEl) {
+        if (!gov) {
+          hintEl.textContent = `السعر العام للشحن: ${shippingConfig.defaultPrice} ج.م — اختر محافظتك لحساب الشحن بدقة.`;
+          hintEl.style.color = "var(--gray-500)";
+        } else if (shippingCost === 0) {
+          hintEl.textContent = `🎁 مبروك! الشحن مجاني لمحافظة ${gov}.`;
+          hintEl.style.color = "#059669";
+        } else {
+          hintEl.textContent = `🚚 سعر الشحن لمحافظة ${gov}: ${shippingCost} ج.م`;
+          hintEl.style.color = "var(--vp)";
+        }
+      }
+    }
+
+    function openCheckoutModal() {
+      if (bag.length === 0) return;
+      closeSheet("bagSheet");
+      updateCheckoutTotals();
       setTimeout(() => {
         openSheet("checkoutSheet");
       }, 150);
@@ -4057,7 +4119,7 @@
       const notes   = document.getElementById("custNotes").value.trim();
 
       const total        = bag.reduce((acc, i) => acc + ((i.priceNum || 0) * (i.qty || 1)), 0);
-      const shippingCost = total >= FREE_SHIPPING_THRESHOLD ? 0 : 40;
+      const shippingCost = getShippingCost(total, gov);
       const grandTotal   = total + shippingCost;
       const orderCode    = "VNT-" + Math.floor(1000 + Math.random() * 9000);
 
@@ -4389,6 +4451,7 @@
     updateBagCounts();
     renderProducts();
     loadProducts();
+    loadShippingSettings();
 
     // =========================================================
     //  REVIEWS SYSTEM (Supabase Auth + Database)

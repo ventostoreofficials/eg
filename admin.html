@@ -775,6 +775,77 @@ create policy "Authenticated admin delete images"
         </div>
       </div>
 
+      <!-- Shipping Rates Manager -->
+      <section class="setup-box" id="shippingPanel" style="margin-bottom: var(--s-200); border-color: var(--gray-200);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <div>
+            <h2 class="heading-5" style="display:flex; align-items:center; gap:8px;">
+              <i class="ph ph-truck" style="color:var(--orange-500); font-size:22px;" aria-hidden="true"></i>
+              أسعار الشحن حسب المحافظة
+            </h2>
+            <p class="caption-3" style="color:var(--gray-500); margin-top:2px;">
+              حدد سعر شحن عام يتطبق على كل المحافظات، وأضف استثناءات لمحافظات معينة بسعر مختلف.
+            </p>
+          </div>
+          <button type="button" class="btn btn-primary" id="saveShippingBtn" onclick="saveShippingSettings()">
+            <i class="ph ph-floppy-disk" style="font-size:18px;" aria-hidden="true"></i>
+            حفظ أسعار الشحن
+          </button>
+        </div>
+
+        <div class="form-row-2" style="margin-bottom:16px;">
+          <div class="field">
+            <label class="label" for="shipDefaultPrice">سعر الشحن العام لكل المحافظات (ج.م)</label>
+            <input type="number" id="shipDefaultPrice" class="input" min="0" value="65" placeholder="مثال: 65" />
+          </div>
+          <div class="field">
+            <label class="label" for="shipFreeThreshold">الشحن مجاني للطلبات فوق (ج.م) — اكتب 0 للإلغاء</label>
+            <input type="number" id="shipFreeThreshold" class="input" min="0" value="1200" placeholder="مثال: 1200" />
+          </div>
+        </div>
+
+        <div style="border-top:1px solid var(--gray-200); padding-top:14px;">
+          <div class="label" style="margin-bottom:8px;">محافظات بسعر شحن مختلف (استثناءات):</div>
+          <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:12px;">
+            <select id="shipGovSelect" class="select" style="flex:1; min-width:210px;">
+              <option value="">اختر المحافظة...</option>
+              <option value="الغربية (طنطا والسنطة وزفتى وكفر الزيات وبسيون)">الغربية (طنطا والمراكز)</option>
+              <option value="القاهرة">القاهرة</option>
+              <option value="الجيزة">الجيزة</option>
+              <option value="الإسكندرية">الإسكندرية</option>
+              <option value="الدقهلية (المنصورة)">الدقهلية (المنصورة)</option>
+              <option value="المنوفية (شبين الكوم وقويسنا)">المنوفية</option>
+              <option value="القليوبية (بنها وشبرا)">القليوبية</option>
+              <option value="الشرقية (الزقازيق)">الشرقية</option>
+              <option value="البحيرة (دمنهور)">البحيرة</option>
+              <option value="كفر الشيخ">كفر الشيخ</option>
+              <option value="دمياط">دمياط</option>
+              <option value="بورسعيد">بورسعيد</option>
+              <option value="الإسماعيلية">الإسماعيلية</option>
+              <option value="السويس">السويس</option>
+              <option value="الفيوم">الفيوم</option>
+              <option value="بني سويف">بني سويف</option>
+              <option value="المنيا">المنيا</option>
+              <option value="أسيوط">أسيوط</option>
+              <option value="سوهاج">سوهاج</option>
+              <option value="قنا">قنا</option>
+              <option value="الأقصر">الأقصر</option>
+              <option value="أسوان">أسوان</option>
+              <option value="البحر الأحمر">البحر الأحمر</option>
+              <option value="مطروح">مطروح</option>
+              <option value="شمال سيناء / جنوب سيناء">سيناء</option>
+              <option value="الوادي الجديد">الوادي الجديد</option>
+            </select>
+            <input type="number" id="shipGovPrice" class="input" min="0" placeholder="السعر (ج.م)" style="width:140px;" />
+            <button type="button" class="btn btn-outline" onclick="addGovOverride()">
+              <i class="ph ph-plus" style="font-size:16px;" aria-hidden="true"></i>
+              تحديد سعر خاص
+            </button>
+          </div>
+          <div id="shipOverridesList" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+        </div>
+      </section>
+
       <!-- Toolbar -->
       <div class="toolbar">
         <div class="toolbar-filters">
@@ -1134,7 +1205,7 @@ create policy "Authenticated admin delete images"
       document.getElementById("loginScreen").style.display = "none";
       document.getElementById("adminShell").classList.add("visible");
       document.getElementById("connectionBadge").textContent = hasSupabase ? "متصل بـ Supabase السحابي" : "وضع محلي + تصدير JSON";
-      await loadAdminProducts();
+      await Promise.all([loadAdminProducts(), loadShippingSettings()]);
     }
 
     async function loadAdminProducts() {
@@ -1641,6 +1712,113 @@ create policy "Authenticated admin delete images"
         showBanner("تم نسخ كود SQL بنجاح.", "success");
       } catch (_) {}
     });
+
+    // =========================================================
+    //  SHIPPING RATES PER GOVERNORATE (Supabase + localStorage)
+    // =========================================================
+    const LOCAL_SHIPPING_KEY = "vento_shipping_settings";
+    let shippingState = { defaultPrice: 65, freeThreshold: 1200, overrides: {} };
+
+    async function loadShippingSettings() {
+      let loaded = null;
+      if (hasSupabase) {
+        try {
+          const { data, error } = await sb
+            .from("vento_settings")
+            .select("value")
+            .eq("key", "shipping_rates")
+            .maybeSingle();
+          if (!error && data && data.value) loaded = data.value;
+        } catch (_) {}
+      }
+      if (!loaded) {
+        try {
+          const raw = localStorage.getItem(LOCAL_SHIPPING_KEY);
+          if (raw) loaded = JSON.parse(raw);
+        } catch (_) {}
+      }
+      if (loaded) {
+        shippingState = {
+          defaultPrice: Number(loaded.defaultPrice ?? 65),
+          freeThreshold: Number(loaded.freeThreshold ?? 1200),
+          overrides: loaded.overrides && typeof loaded.overrides === "object" ? loaded.overrides : {}
+        };
+      }
+      renderShippingSettings();
+    }
+
+    function renderShippingSettings() {
+      const defEl = document.getElementById("shipDefaultPrice");
+      const freeEl = document.getElementById("shipFreeThreshold");
+      const listEl = document.getElementById("shipOverridesList");
+      if (defEl) defEl.value = shippingState.defaultPrice;
+      if (freeEl) freeEl.value = shippingState.freeThreshold;
+      if (!listEl) return;
+
+      const entries = Object.entries(shippingState.overrides || {});
+      if (entries.length === 0) {
+        listEl.innerHTML = `<span class="caption-3" style="color:var(--gray-500);">لا توجد استثناءات حالياً — كل المحافظات تطبق السعر العام (${shippingState.defaultPrice} ج.م).</span>`;
+        return;
+      }
+
+      listEl.innerHTML = entries.map(([gov, price]) => `
+        <div style="display:inline-flex; align-items:center; gap:8px; background:#FFF7ED; border:1px solid #FDBA74; color:#9A3412; padding:6px 10px; border-radius:8px; font-size:13px; font-weight:700;">
+          <span>${escapeHtml(gov)}: <strong>${Number(price)} ج.م</strong></span>
+          <button type="button" onclick="removeGovOverride('${escapeHtml(gov).replace(/'/g, "\\'")}')" style="background:none; border:none; color:#DC2626; cursor:pointer; font-size:15px; font-weight:900; padding:0 2px;" title="حذف الاستثناء وإرجاعها للسعر العام">×</button>
+        </div>
+      `).join("");
+    }
+
+    function addGovOverride() {
+      const gov = document.getElementById("shipGovSelect").value;
+      const priceVal = document.getElementById("shipGovPrice").value;
+      if (!gov) { showBanner("اختر المحافظة أولاً.", "warn"); return; }
+      if (priceVal === "" || Number(priceVal) < 0) { showBanner("أدخل سعر شحن صحيح للمحافظة.", "warn"); return; }
+      shippingState.overrides[gov] = Number(priceVal);
+      document.getElementById("shipGovSelect").value = "";
+      document.getElementById("shipGovPrice").value = "";
+      renderShippingSettings();
+      saveShippingSettings();
+    }
+
+    function removeGovOverride(gov) {
+      delete shippingState.overrides[gov];
+      renderShippingSettings();
+      saveShippingSettings();
+    }
+
+    async function saveShippingSettings() {
+      const defEl = document.getElementById("shipDefaultPrice");
+      const freeEl = document.getElementById("shipFreeThreshold");
+      const defPrice = Number(defEl ? defEl.value : 65);
+      const freeThresh = Number(freeEl ? freeEl.value : 1200);
+      if (Number.isNaN(defPrice) || defPrice < 0) { showBanner("أدخل سعر شحن عام صحيح.", "warn"); return; }
+
+      shippingState.defaultPrice = defPrice;
+      shippingState.freeThreshold = Number.isNaN(freeThresh) || freeThresh < 0 ? 0 : freeThresh;
+
+      try { localStorage.setItem(LOCAL_SHIPPING_KEY, JSON.stringify(shippingState)); } catch (_) {}
+
+      const btn = document.getElementById("saveShippingBtn");
+      if (btn) btn.disabled = true;
+
+      if (hasSupabase) {
+        const { error } = await sb
+          .from("vento_settings")
+          .upsert({ key: "shipping_rates", value: shippingState, updated_at: new Date().toISOString() }, { onConflict: "key" });
+        if (btn) btn.disabled = false;
+        if (error) {
+          showBanner("تعذر حفظ أسعار الشحن في Supabase (تأكد من تشغيل ملف supabase_shipping_setup.sql): " + error.message, "error");
+          return;
+        }
+        renderShippingSettings();
+        showBanner("✅ تم حفظ أسعار الشحن بنجاح وتطبيقها على المتجر فوراً!", "success");
+      } else {
+        if (btn) btn.disabled = false;
+        renderShippingSettings();
+        showBanner("تم حفظ أسعار الشحن محلياً (اربط Supabase للتطبيق على كل الزوار).", "warn");
+      }
+    }
 
     initAuth();
   </script>

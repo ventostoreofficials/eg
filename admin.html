@@ -953,7 +953,7 @@ create policy "Authenticated admin delete images"
           </div>
         </div>
 
-        <!-- Colors -->
+        <!-- Colors + Per-Color Images -->
         <div class="field">
           <label class="label">الألوان المتاحة *</label>
           <div class="chip-wrap" id="editorColorsWrap"></div>
@@ -962,11 +962,12 @@ create policy "Authenticated admin delete images"
             <input type="color" id="customColorHex" value="#1E3A8A" style="width: 44px; height: 44px; border: 1px solid var(--gray-300); border-radius: var(--r-8); padding: 2px; cursor: pointer;" aria-label="درجة اللون" />
             <button type="button" class="btn btn-outline" onclick="addCustomColor()">+ إضافة</button>
           </div>
+          <div id="editorColorImagesWrap" style="margin-top: 10px; display: flex; flex-direction: column; gap: 8px;"></div>
         </div>
 
-        <!-- Image -->
+        <!-- Image & Multi-Photo Upload -->
         <div class="field">
-          <label class="label">صورة المنتج</label>
+          <label class="label">الصورة الرئيسية للمنتج</label>
           <div class="img-upload-box">
             <div class="img-preview-row">
               <div class="img-preview-box" id="editorImgPreview">
@@ -974,11 +975,19 @@ create policy "Authenticated admin delete images"
               </div>
               <div style="flex: 1; display: flex; flex-direction: column; gap: var(--s-50);">
                 <input type="file" id="prodImageFile" accept="image/*" style="font-size: 13px;" />
-                <span class="caption-5" style="color: var(--gray-500);">اختر صورة من التلفون/الكمبيوتر أو ضع رابط صورة مباشر بالأسفل</span>
+                <span class="caption-5" style="color: var(--gray-500);">اختر صورة رئيسية، أو ارفع عدة صور للألوان دفعة واحدة بالأسفل</span>
               </div>
               <button type="button" class="btn btn-outline" id="clearImgBtn" style="display: none;">مسح</button>
             </div>
             <input type="url" id="prodImageUrl" class="input" placeholder="أو الصق رابط الصورة المباشر هنا (https://...)" />
+            <div style="border-top: 1px dashed var(--gray-300); padding-top: 10px; margin-top: 4px; display: flex; flex-direction: column; gap: 6px;">
+              <label class="caption-3" style="color: var(--orange-600); font-weight: 800; display: flex; align-items: center; gap: 6px;">
+                <i class="ph ph-images" style="font-size: 17px;" aria-hidden="true"></i>
+                اختيار عدة صور للألوان دفعة واحدة:
+              </label>
+              <input type="file" id="multiColorImagesInput" multiple accept="image/*" style="font-size: 13px;" />
+              <div id="multiUploadQueue" style="display: flex; flex-direction: column; gap: 6px;"></div>
+            </div>
           </div>
         </div>
 
@@ -1405,6 +1414,124 @@ create policy "Authenticated admin delete images"
           </button>
         `;
       }).join("");
+
+      renderColorImagesList();
+    }
+
+    function renderColorImagesList() {
+      const wrap = document.getElementById("editorColorImagesWrap");
+      if (!wrap) return;
+      if (editorColors.length === 0) {
+        wrap.innerHTML = "";
+        return;
+      }
+      wrap.innerHTML = `
+        <div class="caption-4" style="color:var(--gray-500); font-weight:700;">صور كل لون (اختياري — تظهر للعميل عند اختيار اللون):</div>
+        ${editorColors.map((c, idx) => {
+          const preview = c._previewUrl || c.imageUrl || "";
+          return `
+            <div style="display:flex; align-items:center; gap:8px; background:var(--gray-50); border:1px solid var(--gray-200); border-radius:8px; padding:6px 8px; flex-wrap:wrap;">
+              <span class="color-dot" style="background-color:${escapeHtml(c.hex)}; flex-shrink:0;"></span>
+              <span class="caption-3" style="font-weight:700; min-width:65px;">${escapeHtml(c.name)}</span>
+              <div style="width:40px; height:40px; border-radius:6px; overflow:hidden; background:#fff; border:1px solid var(--gray-200); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                ${preview ? `<img src="${escapeHtml(preview)}" alt="${escapeHtml(c.name)}" style="width:100%;height:100%;object-fit:cover;" />` : `<i class="ph ph-image" style="color:var(--gray-400);font-size:18px;"></i>`}
+              </div>
+              <label style="display:inline-flex; align-items:center; gap:4px; background:#fff; border:1px solid var(--gray-300); border-radius:6px; padding:5px 10px; font-size:12px; font-weight:700; cursor:pointer;">
+                <i class="ph ph-camera" aria-hidden="true"></i>
+                اختر صورة
+                <input type="file" accept="image/*" style="display:none;" onchange="setColorImageFile(${idx}, this)" />
+              </label>
+              <input type="url" class="input" value="${escapeHtml(c.imageUrl || '')}" placeholder="أو رابط صورة اللون..." style="flex:1; min-width:130px; height:34px; font-size:12px;" oninput="setColorImageUrl(${idx}, this.value)" />
+              ${preview ? `<button type="button" onclick="clearColorImage(${idx})" style="background:none;border:none;color:#DC2626;cursor:pointer;font-size:16px;font-weight:900;" title="مسح صورة اللون">×</button>` : ""}
+            </div>
+          `;
+        }).join("")}
+      `;
+    }
+
+    function setColorImageFile(idx, inputEl) {
+      const file = inputEl.files && inputEl.files[0];
+      if (!file || !editorColors[idx]) return;
+      editorColors[idx]._pendingFile = file;
+      const reader = new FileReader();
+      reader.onload = () => {
+        editorColors[idx]._previewUrl = reader.result;
+        renderColorImagesList();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function setColorImageUrl(idx, val) {
+      if (!editorColors[idx]) return;
+      editorColors[idx].imageUrl = val.trim();
+      editorColors[idx]._pendingFile = null;
+      editorColors[idx]._previewUrl = "";
+    }
+
+    function clearColorImage(idx) {
+      if (!editorColors[idx]) return;
+      editorColors[idx].imageUrl = "";
+      editorColors[idx]._pendingFile = null;
+      editorColors[idx]._previewUrl = "";
+      renderColorImagesList();
+    }
+
+    const multiColorInput = document.getElementById("multiColorImagesInput");
+    if (multiColorInput) {
+      multiColorInput.addEventListener("change", (e) => {
+        const files = Array.from(e.target.files || []);
+        const queueEl = document.getElementById("multiUploadQueue");
+        if (!files.length || !queueEl) return;
+        queueEl.innerHTML = "";
+        files.forEach((file, fIdx) => {
+          const targetIdx = fIdx < editorColors.length ? fIdx : -1;
+          if (targetIdx >= 0) {
+            editorColors[targetIdx]._pendingFile = file;
+          }
+          const reader = new FileReader();
+          reader.onload = () => {
+            if (targetIdx >= 0) {
+              editorColors[targetIdx]._previewUrl = reader.result;
+              renderColorImagesList();
+            }
+            const row = document.createElement("div");
+            row.style.cssText = "display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--gray-200);border-radius:8px;padding:6px 8px;";
+            const optionsHtml = editorColors.map((c, cIdx) =>
+              `<option value="${cIdx}" ${cIdx === targetIdx ? "selected" : ""}>${escapeHtml(c.name)}</option>`
+            ).join("");
+            row.innerHTML = `
+              <img src="${reader.result}" style="width:40px;height:40px;border-radius:6px;object-fit:cover;flex-shrink:0;" />
+              <span class="caption-4" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(file.name)}</span>
+              <select class="select" style="width:auto;min-width:120px;height:34px;font-size:12px;" onchange="reassignMultiFile(${fIdx}, this.value)">
+                <option value="-1">اختر اللون...</option>
+                ${optionsHtml}
+              </select>
+            `;
+            row._fileObj = file;
+            row._dataUrl = reader.result;
+            row.dataset.fidx = fIdx;
+            queueEl.appendChild(row);
+          };
+          reader.readAsDataURL(file);
+        });
+      });
+    }
+
+    function reassignMultiFile(fIdx, colorIdxStr) {
+      const colorIdx = Number(colorIdxStr);
+      const row = document.querySelector(`#multiUploadQueue > div[data-fidx="${fIdx}"]`);
+      if (!row || !row._fileObj) return;
+      editorColors.forEach(c => {
+        if (c._pendingFile === row._fileObj) {
+          c._pendingFile = null;
+          c._previewUrl = "";
+        }
+      });
+      if (colorIdx >= 0 && editorColors[colorIdx]) {
+        editorColors[colorIdx]._pendingFile = row._fileObj;
+        editorColors[colorIdx]._previewUrl = row._dataUrl;
+      }
+      renderColorImagesList();
     }
 
     function applySizePreset(arr) {
@@ -1568,6 +1695,39 @@ create policy "Authenticated admin delete images"
         }
       }
 
+      // Upload any per-color pending images
+      for (let i = 0; i < editorColors.length; i++) {
+        const c = editorColors[i];
+        if (c._pendingFile) {
+          if (hasSupabase) {
+            try {
+              const ext = (c._pendingFile.name.split(".").pop() || "jpg").toLowerCase();
+              const fileName = "pc_" + Date.now() + "_" + i + "." + ext;
+              const bucket = CFG.storageBucket || "vento-products";
+              const { error: upErr } = await sb.storage.from(bucket).upload(fileName, c._pendingFile, { upsert: true });
+              if (upErr) throw upErr;
+              const { data: pub } = sb.storage.from(bucket).getPublicUrl(fileName);
+              c.imageUrl = pub.publicUrl;
+            } catch (err) {
+              errEl.textContent = "تعذر رفع صورة اللون (" + c.name + ") إلى Supabase Storage.";
+              errEl.style.display = "flex";
+              saveBtn.disabled = false;
+              return;
+            }
+          } else {
+            c.imageUrl = await compressImageToDataUrl(c._pendingFile);
+          }
+          c._pendingFile = null;
+          c._previewUrl = "";
+        }
+      }
+
+      // If main imageUrl is empty, auto-use the first color's image
+      if (!imageUrl) {
+        const firstWithImg = editorColors.find((c) => c.imageUrl);
+        if (firstWithImg) imageUrl = firstWithImg.imageUrl;
+      }
+
       const existingId = document.getElementById("prodId").value;
       const item = normalizeProduct({
         id: existingId || "v_" + Date.now(),
@@ -1579,7 +1739,7 @@ create policy "Authenticated admin delete images"
         badge: document.getElementById("prodBadge").value.trim(),
         badgeOrange: document.getElementById("prodBadgeOrange").checked,
         sizes: [...editorSizes],
-        colors: editorColors.map((c) => ({ ...c })),
+        colors: editorColors.map((c) => ({ name: c.name, hex: c.hex, imageUrl: c.imageUrl || "" })),
         imageUrl,
         waNote: document.getElementById("prodWaNote").value.trim()
       });

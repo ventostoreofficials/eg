@@ -2826,7 +2826,7 @@
           <i class="ph ph-x" style="font-size: 18px;" aria-hidden="true"></i>
         </button>
       </div>
-      <div id="qvMediaSlot" style="background-color: var(--studio-bg); border-radius: var(--r-16); padding: var(--s-200); display: flex; align-items: center; justify-content: center; overflow: hidden;"></div>
+      <div id="qvMediaSlot" style="background-color: var(--studio-bg); border-radius: var(--r-16); padding: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0; min-height: 220px; width: 100%; overflow: hidden;"></div>
       <div>
         <div class="caption-4" id="qvCat" style="color: var(--gray-500);"></div>
         <div class="heading-4" id="qvName"></div>
@@ -2860,15 +2860,11 @@
         <div style="display: flex; align-items: center; gap: 6px;"><i class="ph ph-check-circle" style="color: var(--wa-green); font-size: 14px;"></i> معاينة وقياس قبل الدفع</div>
         <div style="display: flex; align-items: center; gap: 6px;"><i class="ph ph-truck" style="color: var(--orange-600); font-size: 14px;"></i> شحن سريع لكل مصر</div>
       </div>
-      <div style="display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-top: 8px;">
-        <button type="button" id="qvAddBagBtn" class="btn btn-primary button-md">
+      <div style="margin-top: 8px;">
+        <button type="button" id="qvAddBagBtn" class="btn btn-primary button-md" style="width: 100%; justify-content: center;">
           <i class="ph ph-shopping-bag" style="font-size: 20px;" aria-hidden="true"></i>
           أضف إلى السلة وأكمل الطلب
         </button>
-        <a id="qvWaBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline-dark button-sm" title="استفسار واتساب">
-          <i class="ph ph-whatsapp-logo" style="font-size: 18px; color: #25D366;" aria-hidden="true"></i>
-          واتساب
-        </a>
       </div>
     </div>
   </div>
@@ -3821,13 +3817,7 @@
       if (qvQtyEl) qvQtyEl.textContent = "1";
 
       const mediaSlot = document.getElementById("qvMediaSlot");
-      if (p.imageUrl) {
-        mediaSlot.style.padding = "0";
-        mediaSlot.innerHTML = `<img src="${escapeHtml(p.imageUrl)}" alt="${escapeHtml(p.name)}" style="width:100%; max-height:260px; object-fit:contain; background:#F3F4F6; border-radius:10px; display:block;" />`;
-      } else {
-        mediaSlot.style.padding = "var(--s-300)";
-        mediaSlot.innerHTML = `<div style="width:140px;">${getGarmentArt(p.cat)}</div>`;
-      }
+      renderQvMedia(p.imageUrl);
       document.getElementById("qvCat").textContent = p.catLabel;
       document.getElementById("qvName").textContent = p.name;
       document.getElementById("qvPrice").textContent = formatPrice(p.price);
@@ -3841,8 +3831,64 @@
       }
 
       renderQvChips();
+      // If initial selected color has its own image, show it
+      const initColorObj = (p.colors || []).find(c => c.name === selectedColor);
+      if (initColorObj && initColorObj.imageUrl) {
+        renderQvMedia(initColorObj.imageUrl);
+      }
       updateQvWaLink();
       openSheet("quickViewSheet");
+    }
+
+    function renderQvMedia(activeUrl) {
+      const mediaSlot = document.getElementById("qvMediaSlot");
+      if (!activeQv || !mediaSlot) return;
+
+      // Collect unique images: main image + all color images
+      const gallery = [];
+      const seen = new Set();
+      if (activeQv.imageUrl) {
+        gallery.push({ url: activeQv.imageUrl, colorName: "" });
+        seen.add(activeQv.imageUrl);
+      }
+      (activeQv.colors || []).forEach(c => {
+        if (c.imageUrl && !seen.has(c.imageUrl)) {
+          gallery.push({ url: c.imageUrl, colorName: c.name });
+          seen.add(c.imageUrl);
+        }
+      });
+
+      const currentUrl = activeUrl || (gallery[0] && gallery[0].url) || "";
+      if (!currentUrl) {
+        mediaSlot.style.padding = "var(--s-300)";
+        mediaSlot.innerHTML = `<div style="width:140px;">${getGarmentArt(activeQv.cat)}</div>`;
+        return;
+      }
+
+      mediaSlot.style.padding = "8px";
+      const thumbsHtml = gallery.length > 1
+        ? `<div style="display:flex; gap:8px; overflow-x:auto; width:100%; padding:4px 2px; justify-content:center;">
+            ${gallery.map(g => {
+              const isActive = g.url === currentUrl;
+              return `<button type="button" onclick="onQvThumbClick('${escapeHtml(g.url)}', '${escapeHtml(g.colorName)}')" style="flex-shrink:0; width:54px; height:54px; border-radius:8px; overflow:hidden; padding:0; border:2px solid ${isActive ? 'var(--vp)' : 'var(--gray-200)'}; background:#fff; cursor:pointer;">
+                <img src="${escapeHtml(g.url)}" alt="${escapeHtml(g.colorName || activeQv.name)}" style="width:100%; height:100%; object-fit:cover; display:block;" />
+              </button>`;
+            }).join("")}
+          </div>`
+        : "";
+
+      mediaSlot.innerHTML = `
+        <img id="qvMainImg" src="${escapeHtml(currentUrl)}" alt="${escapeHtml(activeQv.name)}" style="width:100%; height:240px; object-fit:contain; background:#F3F4F6; border-radius:10px; display:block;" />
+        ${thumbsHtml}
+      `;
+    }
+
+    function onQvThumbClick(url, colorName) {
+      if (colorName) {
+        selectedColor = colorName;
+        renderQvChips();
+      }
+      renderQvMedia(url);
     }
 
     function renderQvChips() {
@@ -3850,9 +3896,10 @@
         `<button type="button" class="option-chip body-5 ${s === selectedSize ? "selected" : ""}" onclick="selectQvSize('${escapeHtml(s)}')">${escapeHtml(s)}</button>`
       ).join("");
 
-      document.getElementById("qvColors").innerHTML = activeQv.colors.map((c) =>
-        `<button type="button" class="option-chip body-5 ${c.name === selectedColor ? "selected" : ""}" onclick="selectQvColor('${escapeHtml(c.name)}')">${escapeHtml(c.name)}</button>`
-      ).join("");
+      document.getElementById("qvColors").innerHTML = activeQv.colors.map((c) => {
+        const dot = `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${escapeHtml(c.hex || '#111')};border:1px solid rgba(0,0,0,0.2);margin-left:5px;vertical-align:middle;"></span>`;
+        return `<button type="button" class="option-chip body-5 ${c.name === selectedColor ? "selected" : ""}" onclick="selectQvColor('${escapeHtml(c.name)}')">${dot}${escapeHtml(c.name)}</button>`;
+      }).join("");
     }
 
     function selectQvSize(size) {
@@ -3864,12 +3911,20 @@
     function selectQvColor(color) {
       selectedColor = color;
       renderQvChips();
+      const cObj = (activeQv.colors || []).find(c => c.name === color);
+      if (cObj && cObj.imageUrl) {
+        renderQvMedia(cObj.imageUrl);
+      } else if (activeQv.imageUrl) {
+        renderQvMedia(activeQv.imageUrl);
+      }
       updateQvWaLink();
     }
 
     function updateQvWaLink() {
+      const btn = document.getElementById("qvWaBtn");
+      if (!btn || !activeQv) return;
       const msg = buildProductWaMessage(activeQv, { size: selectedSize, color: selectedColor, qty: qvQty });
-      document.getElementById("qvWaBtn").href = buildWaLink(msg);
+      btn.href = buildWaLink(msg);
     }
 
     function changeQvQty(delta) {
@@ -3938,6 +3993,8 @@
 
     document.getElementById("qvAddBagBtn").addEventListener("click", () => {
       if (!activeQv) return;
+      const selColorObj = (activeQv.colors || []).find(c => c.name === selectedColor);
+      const chosenImg = (selColorObj && selColorObj.imageUrl) ? selColorObj.imageUrl : activeQv.imageUrl;
       addToBag({
         id: activeQv.id,
         name: activeQv.name,
@@ -3946,7 +4003,7 @@
         price: formatPrice(activeQv.price),
         priceNum: parseNumericPrice(activeQv.price),
         qty: qvQty,
-        imageUrl: activeQv.imageUrl,
+        imageUrl: chosenImg,
         details: !isPlaceholder(activeQv.details) ? activeQv.details.trim() : "",
         waNote: activeQv.waNote || ""
       });
